@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#f6e9cc"/>
+      <stop offset="0.55" stop-color="#c9a227"/>
+      <stop offset="1" stop-color="#7a5a18"/>
+    </linearGradient>
+  </defs>
+  <rect width="128" height="128" rx="18" fill="#0b0908"/>
+  <circle cx="64" cy="64" r="50" fill="none" stroke="#c9a227" stroke-opacity="0.35"/>
+  <path d="M44 34h40l-6 12c8 8 12 18 12 28 0 14-9 22-26 22s-26-8-26-22c0-10 4-20 12-28z" fill="url(#g)" opacity="0.92"/>
+  <path d="M44 34h40" stroke="#0b0908" stroke-width="6"/>
+  <circle cx="64" cy="72" r="12" fill="none" stroke="#0b0908" stroke-opacity="0.35" stroke-width="2"/>
+  <rect x="86" y="94" width="22" height="22" rx="2" fill="#a8321f"/>
+  <text x="97" y="110" font-family="serif" font-size="14" fill="#f6e9cc" text-anchor="middle">窑</text>
+</svg>

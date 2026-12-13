@@ -1,0 +1,13 @@
+{
+  "name": "yaohuo-desktop",
+  "private": true,
+  "version": "1.0.0",
+  "description": "窑火千年桌面壳（Electron）",
+  "main": "main.cjs",
+  "scripts": {
+    "start": "electron ."
+  },
+  "devDependencies": {
+    "electron": "^38.0.0"
+  }
+}

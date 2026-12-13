@@ -1,0 +1,19 @@
+{
+  "name": "窑火千年 · 景德镇陶瓷技艺",
+  "short_name": "窑火千年",
+  "description": "沉浸式景德镇制瓷体验：取土、拉坯、绘瓷、烧窑、开窑。",
+  "lang": "zh-CN",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "landscape",
+  "background_color": "#080605",
+  "theme_color": "#0b0908",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any"
+    }
+  ]
+}

@@ -1,0 +1,27 @@
+{
+  "name": "yaohuo-qiannian",
+  "version": "1.0.0",
+  "private": true,
+  "description": "窑火千年 · 景德镇陶瓷技艺沉浸式传承体验",
+  "workspaces": [
+    "apps/*"
+  ],
+  "scripts": {
+    "dev": "concurrently -n SERVER,CLIENT -c yellow,cyan \"npm:dev:server\" \"npm:dev:client\"",
+    "dev:client": "npm --workspace @yaohuo/client run dev",
+    "dev:server": "npm --workspace @yaohuo/server run dev",
+    "build": "npm --workspace @yaohuo/client run build",
+    "typecheck": "npm --workspace @yaohuo/client run typecheck",
+    "test": "node scripts/test-vessel.ts",
+    "seed": "node scripts/seed-gallery.ts",
+    "start": "npm --workspace @yaohuo/server run start",
+    "preview": "npm run build && npm start",
+    "desktop": "node apps/desktop/launch.mjs"
+  },
+  "engines": {
+    "node": ">=22.18"
+  },
+  "devDependencies": {
+    "concurrently": "^9.1.2"
+  }
+}

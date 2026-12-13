@@ -1,0 +1,194 @@
+import { useCallback, useEffect, useRef, useState } from 'react'
+import WheelScene, { type WheelSnapshot, type WheelTool } from '../scenes/WheelScene.tsx'
+import StageIntro from '../ui/StageIntro.tsx'
+import Modal from '../ui/Modal.tsx'
+import FormCompare from '../ui/FormCompare.tsx'
+import { formList, formSpecs, stageStory } from '../game/data.ts'
+import { evaluateForm } from '../game/vessel.ts'
+import { useGame } from '../state/store.ts'
+import type { FormResult } from '../game/types.ts'
+
+const tools: Array<{ id: WheelTool; name: string; key: string; hint: string }> = [
+  { id: 'raise', name: '提拉', key: '1', hint: '按住左键向上拖动：泥坯在旋转中长高，壁随之变薄。' },
+  { id: 'shape', name: '塑形', key: '2', hint: '在坯体的某个高度左右拖动：向外推是丰肩，向内收是束腰。' },
+  { id: 'open', name: '开口', key: '3', hint: '在坯体上左右拖动：开出内腔，并决定口沿的大小。' },
+  { id: 'smooth', name: '修整', key: '4', hint: '按住并小幅移动：抹平起伏与手抖的棱。' },
+]
+
+export default function WheelScreen() {
+  const formId = useGame((s) => s.formId)
+  const setForm = useGame((s) => s.setForm)
+  const clay = useGame((s) => s.clay)
+  const vessel = useGame((s) => s.vessel)
+  const setVessel = useGame((s) => s.setVessel)
+  const setFormResult = useGame((s) => s.setFormResult)
+  const go = useGame((s) => s.go)
+  const specimen = formSpecs[formId]
+
+  const [tool, setTool] = useState<WheelTool>('raise')
+  const [snap, setSnap] = useState<WheelSnapshot | null>(null)
+  const [result, setResult] = useState<FormResult | null>(null)
+  const apiRef = useRef<{ reset: () => void } | null>(null)
+  const snapRef = useRef<WheelSnapshot | null>(null)
+
+  const onSnapshot = useCallback((s: WheelSnapshot) => {
+    snapRef.current = s
+    setSnap(s)
+  }, [])
+
+  const onApi = useCallback((api: { reset: () => void }) => {
+    apiRef.current = api
+  }, [])
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      const t = tools.find((x) => x.key === e.key)
+      if (t) setTool(t.id)
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
+
+  const finish = () => {
+    const s = snapRef.current
+    if (!s) return
+    const r = evaluateForm(s.points, s.height, specimen)
+    setResult(r)
+    setFormResult(r)
+    setVessel(s.points, s.height)
+  }
+
+  const confirm = () => {
+    if (!result) return
+    go('decorate')
+  }
+
+  const stats = snap?.stats
+  const thin = stats ? stats.wallMin < 0.32 && stats.hollow : false
+  const noHollow = stats ? !stats.hollow : true
+  const activeTool = tools.find((t) => t.id === tool)!
+
+  return (
+    <div className="stage-screen wheel-screen">
+      <WheelScene
+        tool={tool}
+        quality={clay?.plasticity ?? 0.65}
+        initial={vessel}
+        onSnapshot={onSnapshot}
+        onApi={onApi}
+      />
+
+      <div className="stage-heading">
+        <span className="kicker">第二道工序 · 拉坯</span>
+        <h2>拉坯</h2>
+        <p>轮转泥生。提、拉、收、放，一只器物的骨相，都在指尖。</p>
+      </div>
+
+      <div className="tool-rail">
+        {tools.map((t) => (
+          <button
+            key={t.id}
+            className={`tool-btn ${tool === t.id ? 'is-active' : ''}`}
+            onClick={() => setTool(t.id)}
+            title={t.hint}
+          >
+            <span className="tool-key">{t.key}</span>
+            <span className="tool-name">{t.name}</span>
+          </button>
+        ))}
+        <button className="tool-btn tool-reset" onClick={() => apiRef.current?.reset()}>
+          <span className="tool-key">↺</span>
+          <span className="tool-name">重来</span>
+        </button>
+      </div>
+
+      <aside className="panel wheel-side">
+        <div className="form-tabs">
+          {formList.map((f) => (
+            <button
+              key={f.id}
+              className={`form-tab ${f.id === formId ? 'is-active' : ''}`}
+              onClick={() => setForm(f.id)}
+            >
+              {f.name}
+            </button>
+          ))}
+        </div>
+        <div className="spec-brief">
+          <strong>{specimen.name}</strong>
+          <span>{specimen.alias}</span>
+          <p>{specimen.brief}</p>
+        </div>
+
+        <FormCompare spec={specimen} points={snap?.points ?? null} height={snap?.height ?? 0} />
+
+        <div className="measure-grid">
+          <div>
+            <span>器高</span>
+            <b>{(snap?.height ?? 0).toFixed(1)}<i>cm</i></b>
+          </div>
+          <div>
+            <span>腹径</span>
+            <b>{(stats?.belly ?? 0).toFixed(1)}<i>cm</i></b>
+          </div>
+          <div>
+            <span>口 / 腹</span>
+            <b>{Math.round((stats?.mouthRatio ?? 0) * 100)}<i>%</i></b>
+          </div>
+          <div className={thin ? 'is-bad' : ''}>
+            <span>最薄壁</span>
+            <b>{stats?.hollow ? (stats.wallMin).toFixed(2) : '—'}<i>cm</i></b>
+          </div>
+        </div>
+
+        {thin && <div className="warn-line">壁薄如纸，再薄就要塌了。</div>}
+        {noHollow && <div className="warn-line quiet">还没有开口，先选「开口」掏出内腔。</div>}
+        {!thin && stats?.hollow && stats.wallMin >= 0.45 && stats.wallMin <= 1.9 && (
+          <div className="good-line">壁厚正好，可以入窑了。</div>
+        )}
+      </aside>
+
+      <div className="stage-actions">
+        <div className="tool-hint">
+          <span className="hint-seal">法</span>
+          {activeTool.hint}
+        </div>
+        <button className="primary-btn" onClick={finish}>
+          定形 · 看坯
+        </button>
+      </div>
+
+      {result && (
+        <Modal onClose={() => setResult(null)}>
+          <div className="modal-kicker">坯体已成</div>
+          <div className="result-head">
+            <h3 className="modal-title">{specimen.name}</h3>
+            <div className={`grade grade-${result.grade}`}>{result.grade}</div>
+          </div>
+          <div className="score-row">
+            <div className="score-big">{result.score}</div>
+            <div className="score-meta">
+              <span>器型评分</span>
+              <em>器高 {result.stats.height.toFixed(1)} cm · 腹径 {result.stats.belly.toFixed(1)} cm</em>
+            </div>
+          </div>
+          <div className="notes">
+            {result.notes.length ? result.notes.map((n, i) => <p key={i}>{n}</p>) : <p>形制端正，可入窑。</p>}
+          </div>
+          <div className="modal-foot">
+            <button className="ghost-btn" onClick={() => setResult(null)}>
+              再修一修
+            </button>
+            <button className="primary-btn" onClick={confirm}>
+              去绘瓷 →
+            </button>
+          </div>
+        </Modal>
+      )}
+
+      <StageIntro id="wheel" lines={stageStory.wheel}>
+        <span />
+      </StageIntro>
+    </div>
+  )
+}
