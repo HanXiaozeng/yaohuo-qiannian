@@ -2,6 +2,7 @@
   "name": "yaohuo-qiannian",
   "version": "1.0.0",
   "private": true,
+  "type": "module",
   "description": "窑火千年 · 景德镇陶瓷技艺沉浸式传承体验",
   "workspaces": [
     "apps/*"
