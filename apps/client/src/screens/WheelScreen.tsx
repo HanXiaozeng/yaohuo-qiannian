@@ -28,8 +28,11 @@ export default function WheelScreen() {
   const [tool, setTool] = useState<WheelTool>('raise')
   const [snap, setSnap] = useState<WheelSnapshot | null>(null)
   const [result, setResult] = useState<FormResult | null>(null)
+  const [zoom, setZoom] = useState(1)
   const apiRef = useRef<{ reset: () => void } | null>(null)
   const snapRef = useRef<WheelSnapshot | null>(null)
+
+  const setZoomSafe = (z: number) => setZoom(Math.min(2.4, Math.max(0.75, z)))
 
   const onSnapshot = useCallback((s: WheelSnapshot) => {
     snapRef.current = s
@@ -73,7 +76,9 @@ export default function WheelScreen() {
       <WheelScene
         tool={tool}
         quality={clay?.plasticity ?? 0.65}
+        zoom={zoom}
         initial={vessel}
+        onZoom={setZoomSafe}
         onSnapshot={onSnapshot}
         onApi={onApi}
       />
@@ -146,12 +151,24 @@ export default function WheelScreen() {
         {!thin && stats?.hollow && stats.wallMin >= 0.45 && stats.wallMin <= 1.9 && (
           <div className="good-line">壁厚正好，可以入窑了。</div>
         )}
+
+        <div className="zoom-control">
+          <button className="zoom-btn" onClick={() => setZoomSafe(zoom - 0.15)} aria-label="缩小">
+            −
+          </button>
+          <button className="zoom-value" onClick={() => setZoomSafe(1)} title="点击回到 100%">
+            {Math.round(zoom * 100)}%
+          </button>
+          <button className="zoom-btn" onClick={() => setZoomSafe(zoom + 0.15)} aria-label="放大">
+            +
+          </button>
+        </div>
       </aside>
 
       <div className="stage-actions">
         <div className="tool-hint">
           <span className="hint-seal">法</span>
-          {activeTool.hint}
+          {activeTool.hint} 滚轮缩放，右键拖动平移，双击回正。
         </div>
         <button className="primary-btn" onClick={finish}>
           定形 · 看坯

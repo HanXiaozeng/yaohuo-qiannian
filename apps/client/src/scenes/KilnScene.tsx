@@ -25,6 +25,7 @@ export default function KilnScene({ temp, lit, air, finished }: Props) {
       background: '#0a0807',
       fog: ['#0a0807', 7, 18],
       exposure: 1.0,
+      zoomable: true,
     })
     const { scene, camera } = stage
 

@@ -79,28 +79,26 @@ export default function KilnScreen() {
         const fuel = clamp(prev.fuel + (prev.stoking ? 0.8 : 0) * dtReal - 0.018 * dm, 0, 1)
 
         const samples = prev.samples
+        let nextSamples = samples
         let lastSample = prev.lastSample
         if (minute - lastSample >= 0.5) {
           lastSample = minute
-          samples.push({ m: minute, temp, fuel, air: prev.air })
+          nextSamples = [...samples, { m: minute, temp, fuel, air: prev.air }]
         }
 
         let cracks = prev.cracks
         let shake = Math.max(0, prev.shake - dtReal)
         let msg = advice(temp, minute)
-        if (temp < 640 && rate > 8.2) {
-          const bucket = Math.floor(minute / 30)
-          if (!prev.samples.some((s) => s.m > bucket * 30 && s.m < bucket * 30 + 1 && s.air < -1)) {
-            cracks++
-            shake = 0.6
-            msg = '窑里「啪」的一声——升温太急，胎体惊裂了。'
-          }
+        if (temp < 640 && rate > 8.2 && cracks === 0) {
+          cracks++
+          shake = 0.6
+          msg = '窑里「啪」的一声——升温太急，胎体惊裂了。'
         }
         if (temp > 1370) msg = '过火了！釉面在流，快压火。'
         if (minute >= TOTAL) {
-          return { ...prev, temp, minute: TOTAL, fuel, samples, lastSample, phase: 'done', stoking: false, cracks, shake, msg: '窑门已闭，火候已定。等窑冷下来。' }
+          return { ...prev, temp, minute: TOTAL, fuel, samples: nextSamples, lastSample, phase: 'done', stoking: false, cracks, shake, msg: '窑门已闭，火候已定。等窑冷下来。' }
         }
-        return { ...prev, temp, minute, fuel, samples, lastSample, cracks, shake, msg }
+        return { ...prev, temp, minute, fuel, samples: nextSamples, lastSample, cracks, shake, msg }
       })
     }, 100)
     return () => window.clearInterval(timer)
@@ -142,7 +140,7 @@ export default function KilnScreen() {
     const W = 460
     const H = 170
     const x = (m: number) => 18 + (m / TOTAL) * (W - 30)
-    const y = (t: number) => H - 16 - (t / 1400) * (H - 30)
+    const y = (t: number) => H - 16 - (t / 1500) * (H - 30)
     const ideal = IDEAL_CURVE.map(([m, t], i) => `${i === 0 ? 'M' : 'L'}${x(m).toFixed(1)},${y(t).toFixed(1)}`).join(' ')
     const samples = sim.samples
     let actual = ''
@@ -223,7 +221,7 @@ export default function KilnScreen() {
         <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="chart">
           <rect x={18} y={chart.y(600)} width={chart.W - 30} height={chart.y(20) - chart.y(600)} fill="rgba(120,120,140,0.06)" />
           <rect x={18} y={chart.y(1000)} width={chart.W - 30} height={chart.y(600) - chart.y(1000)} fill="rgba(230,150,60,0.05)" />
-          <rect x={18} y={chart.y(1400)} width={chart.W - 30} height={chart.y(1000) - chart.y(1400)} fill="rgba(230,90,30,0.07)" />
+          <rect x={18} y={chart.y(1500)} width={chart.W - 30} height={chart.y(1000) - chart.y(1500)} fill="rgba(230,90,30,0.07)" />
           {[20, 600, 1000, 1300].map((t) => (
             <g key={t}>
               <line x1={18} y1={chart.y(t)} x2={chart.W - 12} y2={chart.y(t)} stroke="rgba(201,162,39,0.14)" strokeDasharray="2 4" />

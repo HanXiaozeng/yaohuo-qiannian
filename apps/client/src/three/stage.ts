@@ -20,6 +20,8 @@ export interface StageOptions {
   background?: string
   fog?: [string, number, number]
   exposure?: number
+  toneMapping?: THREE.ToneMapping
+  zoomable?: boolean
   near?: number
   far?: number
   alpha?: boolean
@@ -38,7 +40,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
   renderer.setSize(width, height)
   renderer.outputColorSpace = THREE.SRGBColorSpace
-  renderer.toneMapping = THREE.ACESFilmicToneMapping
+  renderer.toneMapping = opts.toneMapping ?? THREE.ACESFilmicToneMapping
   renderer.toneMappingExposure = opts.exposure ?? 1.05
   renderer.shadowMap.enabled = true
   renderer.shadowMap.type = THREE.PCFSoftShadowMap
@@ -58,9 +60,11 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
 
   // 室内环境反射，让瓷釉有东西可映
   const pmrem = new THREE.PMREMGenerator(renderer)
-  const envRT = pmrem.fromScene(new RoomEnvironment(), 0.04)
+  const roomScene = new RoomEnvironment()
+  const envRT = pmrem.fromScene(roomScene, 0.04)
   scene.environment = envRT.texture
   scene.environmentIntensity = 0.55
+  roomScene.dispose()
   pmrem.dispose()
 
   const updates: Array<(dt: number, time: number) => void> = []
@@ -69,10 +73,28 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   let alive = true
   const time0 = performance.now()
 
+  const baseFov = camera.fov
+  let targetFov = baseFov
+  const onWheel = (e: WheelEvent) => {
+    e.preventDefault()
+    targetFov = THREE.MathUtils.clamp(targetFov * (e.deltaY > 0 ? 1.05 : 0.95), baseFov * 0.62, baseFov * 1.55)
+  }
+  const onDoubleClick = () => {
+    targetFov = baseFov
+  }
+  if (opts.zoomable) {
+    renderer.domElement.addEventListener('wheel', onWheel, { passive: false })
+    renderer.domElement.addEventListener('dblclick', onDoubleClick)
+  }
+
   const loop = () => {
     if (!alive) return
     const dt = Math.min(0.05, clock.getDelta())
     const time = (performance.now() - time0) / 1000
+    if (Math.abs(camera.fov - targetFov) > 0.01) {
+      camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 9)
+      camera.updateProjectionMatrix()
+    }
     for (const fn of updates) fn(dt, time)
     renderer.render(scene, camera)
     raf = requestAnimationFrame(loop)
@@ -102,6 +124,8 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       alive = false
       cancelAnimationFrame(raf)
       ro.disconnect()
+      renderer.domElement.removeEventListener('wheel', onWheel)
+      renderer.domElement.removeEventListener('dblclick', onDoubleClick)
       disposeScene(scene)
       envRT.dispose()
       renderer.dispose()

@@ -39,6 +39,7 @@ export default function TitleScene() {
       background: '#0a0807',
       fog: ['#0a0807', 1.4, 4],
       exposure: 1.0,
+      zoomable: true,
     })
     const { scene, camera } = stage
 

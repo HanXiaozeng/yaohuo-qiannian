@@ -195,6 +195,16 @@ button:disabled {
   font-size: 13px;
   letter-spacing: 0.16em;
   transition: color 0.4s;
+  flex: none;
+  white-space: nowrap;
+}
+
+.step-label {
+  white-space: nowrap;
+}
+
+.step-line {
+  width: 34px;
 }
 
 .step-dot {
@@ -1576,8 +1586,9 @@ input[type="range"]::-moz-range-thumb {
   right: 30px;
   top: 96px;
   width: 300px;
-  max-height: calc(100vh - 200px);
+  max-height: calc(100vh - 180px);
   overflow: auto;
+  padding-bottom: 16px;
 }
 
 .form-tabs {
@@ -1632,7 +1643,7 @@ input[type="range"]::-moz-range-thumb {
 .form-svg {
   width: 100%;
   height: auto;
-  max-height: 210px;
+  max-height: 190px;
   display: block;
 }
 
@@ -3350,5 +3361,817 @@ input[type="range"]::-moz-range-thumb {
   }
   .work-grid {
     grid-template-columns: 1fr;
+  }
+}
+
+/* ==========================================================================
+   2026 · 宋韵液态玻璃
+   仅使用系统字体（宋体 / 楷体 / 苹方），不随包分发任何字体文件，避免版权风险。
+   ========================================================================== */
+
+:root {
+  --font-serif: "Noto Serif CJK SC", "Source Han Serif SC", "Songti SC", "STSong", "SimSun",
+    "Noto Serif SC", serif;
+  --font-kai: "Kaiti SC", "STKaiti", "KaiTi", "Kaiti TC", "BiauKai", "Songti SC", serif;
+  --font-sans: "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", "Helvetica Neue", Arial, sans-serif;
+  --spring: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --glass: linear-gradient(155deg, rgba(255, 252, 244, 0.1) 0%, rgba(255, 255, 255, 0.03) 30%, rgba(18, 14, 10, 0.58) 100%);
+  --glass-line: rgba(255, 238, 205, 0.16);
+  --glass-shadow: 0 28px 80px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35),
+    inset 0 1px 0 rgba(255, 255, 255, 0.26), inset 0 -1px 0 rgba(0, 0, 0, 0.35);
+}
+
+body {
+  font-family: var(--font-sans);
+}
+
+.panel,
+.modal-card,
+.dialogue,
+.codex,
+.work-card,
+.tool-btn,
+.primary-btn,
+.ghost-btn,
+.mini-btn,
+.chip,
+.form-tabs,
+.stoke-btn,
+.brush-btn,
+.stamp-btn,
+.clay-dock,
+.topbar {
+  corner-shape: squircle;
+}
+
+/* ---------- 顶栏：悬浮玻璃岛 ---------- */
+
+.topbar {
+  top: 14px;
+  left: 16px;
+  right: 16px;
+  height: 60px;
+  padding: 0 20px;
+  border-radius: 999px;
+  background: linear-gradient(160deg, rgba(255, 250, 240, 0.09), rgba(10, 8, 6, 0.45) 55%, rgba(10, 8, 6, 0.62));
+  border: 1px solid var(--glass-line);
+  backdrop-filter: blur(28px) saturate(1.45);
+  -webkit-backdrop-filter: blur(28px) saturate(1.45);
+  box-shadow: 0 18px 50px rgba(0, 0, 0, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.28),
+    inset 0 -1px 0 rgba(0, 0, 0, 0.3);
+  animation: floatDown 0.8s var(--spring) both;
+}
+
+@keyframes floatDown {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+.brand-seal {
+  border-radius: 12px;
+  background: linear-gradient(160deg, #c04a2c, #8d2413);
+  box-shadow: inset 0 1px 0 rgba(255, 230, 200, 0.5), 0 6px 16px rgba(120, 30, 10, 0.4);
+}
+
+.brand-text strong {
+  letter-spacing: 0.24em;
+}
+
+.step-dot {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.04);
+  border-color: rgba(255, 240, 210, 0.18);
+  backdrop-filter: blur(6px);
+}
+
+.step.is-active .step-dot {
+  background: linear-gradient(160deg, #f0d393, #c9a227);
+  border-color: rgba(255, 245, 220, 0.65);
+  color: #201607;
+  box-shadow: 0 0 0 4px rgba(201, 162, 39, 0.12), 0 6px 18px rgba(201, 162, 39, 0.35);
+}
+
+.step-line {
+  background: linear-gradient(to right, rgba(255, 238, 205, 0.28), rgba(255, 238, 205, 0.05));
+}
+
+.ghost-btn {
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 240, 210, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  backdrop-filter: blur(12px);
+  transition: transform 0.4s var(--spring), background 0.3s, border-color 0.3s, box-shadow 0.3s;
+}
+
+.ghost-btn:hover {
+  transform: translateY(-1px) scale(1.02);
+  background: rgba(255, 255, 255, 0.08);
+  border-color: rgba(255, 240, 210, 0.34);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), 0 10px 26px rgba(0, 0, 0, 0.35);
+}
+
+.ghost-btn:active {
+  transform: scale(0.97);
+}
+
+/* ---------- 面板：液态玻璃 ---------- */
+
+.panel {
+  background: var(--glass);
+  border: 1px solid var(--glass-line);
+  border-radius: 28px;
+  backdrop-filter: blur(26px) saturate(1.4);
+  -webkit-backdrop-filter: blur(26px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
+  padding: 22px;
+  animation: panelIn 0.7s var(--spring) both;
+}
+
+@keyframes panelIn {
+  from {
+    opacity: 0;
+    transform: translateY(14px) scale(0.985);
+  }
+}
+
+.panel::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  width: auto;
+  height: auto;
+  border: none;
+  border-radius: inherit;
+  background:
+    radial-gradient(120% 90% at 10% 0%, rgba(255, 255, 255, 0.14), transparent 46%),
+    radial-gradient(80% 70% at 100% 100%, rgba(201, 162, 39, 0.07), transparent 58%);
+  pointer-events: none;
+  opacity: 0.9;
+}
+
+.panel::after {
+  content: "";
+  position: absolute;
+  left: 22px;
+  right: 22px;
+  top: 0;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.5), transparent);
+  opacity: 0.45;
+  pointer-events: none;
+}
+
+.panel-head h3 {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  letter-spacing: 0.24em;
+  font-weight: 600;
+}
+
+/* 面板内部滚动条圆润 */
+.wheel-side::-webkit-scrollbar {
+  width: 4px;
+}
+
+/* ---------- 按钮：玻璃胶囊 ---------- */
+
+.primary-btn {
+  border-radius: 999px;
+  padding: 15px 32px;
+  background: linear-gradient(160deg, rgba(255, 168, 108, 0.98), rgba(176, 55, 24, 0.98) 55%, rgba(130, 32, 12, 0.98));
+  border: 1px solid rgba(255, 226, 180, 0.6);
+  color: #fff7ea;
+  text-shadow: 0 1px 2px rgba(80, 22, 6, 0.45);
+  box-shadow: 0 16px 36px rgba(150, 45, 16, 0.35), inset 0 1px 0 rgba(255, 255, 255, 0.5),
+    inset 0 -2px 8px rgba(90, 20, 5, 0.35);
+  transition: transform 0.45s var(--spring), box-shadow 0.35s, filter 0.35s;
+}
+
+.primary-btn::after {
+  inset: 4px;
+  border-radius: 999px;
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.primary-btn:hover {
+  transform: translateY(-2px) scale(1.015);
+  filter: brightness(1.06);
+  box-shadow: 0 22px 46px rgba(160, 50, 18, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.6);
+}
+
+.primary-btn:active {
+  transform: translateY(0) scale(0.97);
+}
+
+.mini-btn {
+  border-radius: 14px;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 240, 210, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  transition: transform 0.35s var(--spring), background 0.3s, border-color 0.3s;
+}
+
+.mini-btn:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.09);
+}
+
+.mini-btn:active {
+  transform: scale(0.96);
+}
+
+.mini-btn.is-active {
+  border-color: rgba(240, 211, 147, 0.65);
+  color: var(--gold-soft);
+  background: rgba(201, 162, 39, 0.14);
+}
+
+.chip {
+  border-radius: 999px;
+  padding: 9px 16px;
+  background: rgba(255, 255, 255, 0.04);
+  backdrop-filter: blur(10px);
+  transition: transform 0.35s var(--spring), background 0.3s, border-color 0.3s;
+}
+
+.chip:hover {
+  transform: translateY(-1px);
+  background: rgba(255, 255, 255, 0.08);
+}
+
+.chip.is-active {
+  background: rgba(201, 162, 39, 0.16);
+  border-color: rgba(240, 211, 147, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.25);
+}
+
+/* ---------- 输入 ---------- */
+
+.name-field {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 240, 210, 0.16);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(14px);
+  transition: border-color 0.3s, box-shadow 0.3s;
+}
+
+.name-field:focus-within {
+  border-color: rgba(240, 211, 147, 0.55);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 0 0 4px rgba(201, 162, 39, 0.1);
+}
+
+input[type="range"] {
+  height: 4px;
+  border-radius: 999px;
+  background: rgba(255, 240, 210, 0.14);
+}
+
+input[type="range"]::-webkit-slider-thumb {
+  width: 14px;
+  height: 14px;
+  background: linear-gradient(160deg, #fff4dd, #d9b25f);
+  border: 1px solid rgba(255, 255, 255, 0.6);
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.45), inset 0 1px 0 #fff;
+}
+
+/* ---------- 对话 / 弹窗 / 图鉴 ---------- */
+
+.dialogue {
+  border-radius: 30px;
+  background: linear-gradient(160deg, rgba(46, 38, 28, 0.72), rgba(12, 9, 7, 0.72));
+  border: 1px solid rgba(255, 238, 205, 0.18);
+  backdrop-filter: blur(30px) saturate(1.4);
+  -webkit-backdrop-filter: blur(30px) saturate(1.4);
+  box-shadow: var(--glass-shadow);
+  animation: dialogueIn 0.7s var(--spring);
+}
+
+.dialogue::before {
+  left: 22px;
+  top: 24px;
+  bottom: 24px;
+  width: 1px;
+  background: linear-gradient(to bottom, transparent, rgba(240, 211, 147, 0.4), transparent);
+}
+
+.dialogue-text {
+  font-family: var(--font-kai);
+  font-size: 19px;
+  line-height: 2;
+  letter-spacing: 0.04em;
+  text-wrap: pretty;
+}
+
+.speaker-name {
+  font-family: var(--font-serif);
+  letter-spacing: 0.26em;
+}
+
+.modal-card {
+  border-radius: 32px;
+  background: linear-gradient(160deg, rgba(48, 40, 29, 0.78), rgba(12, 9, 7, 0.9));
+  border: 1px solid rgba(255, 238, 205, 0.18);
+  backdrop-filter: blur(32px) saturate(1.35);
+  -webkit-backdrop-filter: blur(32px) saturate(1.35);
+  box-shadow: var(--glass-shadow);
+  animation: modalIn 0.55s var(--spring);
+}
+
+.modal-card::before {
+  border-radius: 24px;
+  border-color: rgba(255, 238, 205, 0.1);
+}
+
+.codex {
+  border-radius: 34px;
+  background: linear-gradient(160deg, rgba(44, 36, 26, 0.75), rgba(10, 8, 6, 0.95));
+  border: 1px solid rgba(255, 238, 205, 0.18);
+  backdrop-filter: blur(36px) saturate(1.35);
+  -webkit-backdrop-filter: blur(36px) saturate(1.35);
+  box-shadow: var(--glass-shadow);
+}
+
+.codex-card {
+  border-radius: 22px;
+  background: rgba(255, 255, 255, 0.035);
+  border: 1px solid rgba(255, 238, 205, 0.1);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+}
+
+.codex-card:hover {
+  border-color: rgba(240, 211, 147, 0.28);
+  background: rgba(255, 255, 255, 0.05);
+  transition: all 0.4s var(--ease-out);
+}
+
+.close-btn {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 240, 210, 0.2);
+  transition: transform 0.45s var(--spring), background 0.3s;
+}
+
+.close-btn:hover {
+  transform: rotate(90deg) scale(1.05);
+  background: rgba(255, 255, 255, 0.1);
+}
+
+/* ---------- 标题：宋体 + 楷意 ---------- */
+
+.title-main {
+  font-family: var(--font-serif);
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  font-size: clamp(52px, 7.2vw, 104px);
+}
+
+.title-sub {
+  font-family: var(--font-kai);
+  font-size: 16px;
+  line-height: 2.1;
+  color: rgba(240, 228, 205, 0.88);
+}
+
+.title-en {
+  letter-spacing: 0.5em;
+  color: rgba(240, 220, 185, 0.42);
+}
+
+.title-seal {
+  border-radius: 10px;
+  background: linear-gradient(160deg, #b8402a, #8a2312);
+  box-shadow: 0 0 0 1px rgba(255, 235, 205, 0.25) inset, 0 10px 24px rgba(0, 0, 0, 0.5);
+}
+
+.title-vertical {
+  font-family: var(--font-kai);
+  font-size: 15px;
+  letter-spacing: 0.55em;
+  color: rgba(240, 220, 185, 0.55);
+}
+
+.title-kicker,
+.kicker {
+  font-family: var(--font-serif);
+  font-weight: 500;
+}
+
+/* ---------- 工序标题与提示 ---------- */
+
+.stage-heading h2,
+.reveal-head h2,
+.glaze-head h2,
+.gallery-head h2 {
+  font-family: var(--font-serif);
+  font-weight: 500;
+  letter-spacing: 0.22em;
+}
+
+.stage-heading h2 {
+  text-shadow: 0 6px 30px rgba(0, 0, 0, 0.6);
+}
+
+.tool-hint,
+.stage-hint,
+.clay-note,
+.reveal-epilogue {
+  border-radius: 18px;
+  border: 1px solid rgba(255, 238, 205, 0.12);
+  border-left: 1px solid rgba(240, 211, 147, 0.4);
+  background: linear-gradient(150deg, rgba(255, 255, 255, 0.06), rgba(10, 8, 6, 0.55));
+  backdrop-filter: blur(20px) saturate(1.3);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 16px 40px rgba(0, 0, 0, 0.35);
+  padding: 11px 14px;
+}
+
+.reveal-epilogue {
+  color: rgba(226, 210, 180, 0.82);
+  font-size: 11px;
+  line-height: 1.8;
+}
+
+.clay-note {
+  border-left: 1px solid rgba(240, 211, 147, 0.4);
+}
+
+/* ---------- 取土底栏 ---------- */
+
+.clay-dock {
+  left: 16px;
+  right: 16px;
+  bottom: 14px;
+  border-radius: 28px;
+  background: linear-gradient(160deg, rgba(46, 38, 28, 0.7), rgba(10, 8, 6, 0.82));
+  border: 1px solid rgba(255, 238, 205, 0.16);
+  backdrop-filter: blur(28px) saturate(1.4);
+  -webkit-backdrop-filter: blur(28px) saturate(1.4);
+  box-shadow: 0 24px 70px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+  animation: dockIn 0.8s var(--spring) both;
+}
+
+@keyframes dockIn {
+  from {
+    opacity: 0;
+    transform: translateY(20px);
+  }
+}
+
+.dock-item {
+  border-radius: 18px;
+  background: rgba(255, 255, 255, 0.045);
+  border: 1px solid rgba(255, 240, 210, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14);
+}
+
+.dock-item.is-full {
+  background: rgba(201, 162, 39, 0.1);
+  border-color: rgba(240, 211, 147, 0.35);
+}
+
+.dock-plus {
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.05);
+  border-color: rgba(255, 240, 210, 0.24);
+  transition: transform 0.35s var(--spring), background 0.3s;
+}
+
+.dock-plus:hover {
+  transform: scale(1.08);
+  background: rgba(240, 211, 147, 0.18);
+}
+
+/* ---------- 工具 / 分段控件 ---------- */
+
+.tool-btn {
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.07), rgba(10, 8, 6, 0.55));
+  border: 1px solid rgba(255, 240, 210, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18), 0 10px 26px rgba(0, 0, 0, 0.35);
+  backdrop-filter: blur(16px);
+  transition: transform 0.4s var(--spring), background 0.3s, border-color 0.3s;
+}
+
+.tool-btn:hover {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.tool-btn.is-active {
+  background: linear-gradient(160deg, rgba(240, 211, 147, 0.25), rgba(120, 90, 35, 0.18));
+  border-color: rgba(240, 211, 147, 0.6);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.3), 0 0 24px rgba(201, 162, 39, 0.18);
+}
+
+.form-tabs {
+  border-radius: 16px;
+  padding: 3px;
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.25);
+  border: 1px solid rgba(255, 240, 210, 0.1);
+}
+
+.form-tab {
+  border-radius: 13px;
+  background: transparent;
+  transition: background 0.35s var(--ease-out), color 0.3s;
+}
+
+.form-tab.is-active {
+  background: linear-gradient(160deg, #f4dfab, #c9a227);
+  color: #1d1406;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.5);
+}
+
+.form-tab:hover:not(.is-active) {
+  background: rgba(255, 255, 255, 0.05);
+}
+
+.zoom-control {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  margin-top: 12px;
+  padding: 4px;
+  border-radius: 999px;
+  background: rgba(0, 0, 0, 0.28);
+  border: 1px solid rgba(255, 240, 210, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  backdrop-filter: blur(16px);
+}
+
+.action-side {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 210px;
+}
+
+.action-side .zoom-control {
+  margin-top: 0;
+}
+
+.action-side .zoom-btn {
+  width: 28px;
+  height: 28px;
+}
+
+.action-side .primary-btn {
+  width: 100%;
+}
+
+.zoom-btn {
+  width: 32px;
+  height: 32px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--paper);
+  font-size: 17px;
+  background: rgba(255, 255, 255, 0.05);
+  transition: background 0.3s, transform 0.35s var(--spring);
+}
+
+.zoom-btn:hover {
+  background: rgba(255, 255, 255, 0.12);
+  transform: scale(1.06);
+}
+
+.zoom-btn:active {
+  transform: scale(0.94);
+}
+
+.zoom-value {
+  flex: 1;
+  font-family: var(--font-serif);
+  font-size: 11.5px;
+  letter-spacing: 0.08em;
+  color: var(--gold-soft);
+  text-align: center;
+}
+
+/* ---------- 绘瓷 ---------- */
+
+.deco-actions .mini-btn,
+.brush-btn,
+.stamp-btn {
+  border-radius: 13px;
+}
+
+.deco-preview img {
+  border-radius: 16px;
+  border-color: rgba(255, 238, 205, 0.25);
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.5);
+}
+
+.glaze-card {
+  border-radius: 26px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(10, 8, 6, 0.62));
+  border: 1px solid rgba(255, 238, 205, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 18px 40px rgba(0, 0, 0, 0.3);
+  backdrop-filter: blur(18px);
+  transition: transform 0.5s var(--spring), border-color 0.3s, box-shadow 0.4s;
+}
+
+.glaze-card:hover {
+  transform: translateY(-5px) scale(1.01);
+  border-color: rgba(240, 211, 147, 0.45);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.24), 0 28px 60px rgba(0, 0, 0, 0.45);
+}
+
+.glaze-swatch {
+  border-radius: 18px;
+}
+
+/* ---------- 烧窑 ---------- */
+
+.stoke-btn {
+  border-radius: 20px;
+  background: linear-gradient(160deg, rgba(255, 160, 90, 0.32), rgba(70, 22, 8, 0.72));
+  border: 1px solid rgba(255, 180, 120, 0.42);
+  box-shadow: inset 0 1px 0 rgba(255, 220, 180, 0.3), 0 14px 34px rgba(120, 40, 10, 0.35);
+  backdrop-filter: blur(14px);
+  transition: transform 0.35s var(--spring), box-shadow 0.3s, background 0.3s;
+}
+
+.stoke-btn:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 0 30px rgba(224, 102, 42, 0.3), inset 0 1px 0 rgba(255, 220, 180, 0.4);
+}
+
+.stoke-btn.is-holding {
+  transform: scale(0.985);
+  background: linear-gradient(160deg, rgba(255, 140, 60, 0.6), rgba(110, 35, 10, 0.85));
+}
+
+.gauge-ring {
+  filter: drop-shadow(0 8px 26px rgba(201, 162, 39, 0.18));
+}
+
+/* ---------- 开窑 ---------- */
+
+.reveal-seal {
+  border-radius: 16px;
+  background: linear-gradient(160deg, rgba(168, 50, 31, 0.28), rgba(80, 20, 10, 0.25));
+  box-shadow: inset 0 1px 0 rgba(255, 200, 180, 0.3), 0 0 50px rgba(168, 50, 31, 0.25);
+  backdrop-filter: blur(10px);
+}
+
+.reveal-grade.is-in .reveal-seal {
+  animation: stampIn 0.9s var(--spring) both;
+}
+
+@keyframes stampIn {
+  from {
+    opacity: 0;
+    transform: rotate(-14deg) scale(1.6);
+    filter: blur(4px);
+  }
+  to {
+    opacity: 1;
+    transform: rotate(-4deg) scale(1);
+    filter: blur(0);
+  }
+}
+
+.reveal-photo {
+  border-radius: 8px;
+}
+
+.reveal-scores .reveal-row > em {
+  letter-spacing: 0.04em;
+}
+
+/* ---------- 展馆 ---------- */
+
+.gallery-screen {
+  background:
+    radial-gradient(ellipse at 50% -10%, rgba(255, 220, 160, 0.1), transparent 55%),
+    radial-gradient(ellipse at 80% 20%, rgba(90, 60, 30, 0.12), transparent 60%),
+    #080605;
+}
+
+.work-card {
+  border-radius: 24px;
+  background: linear-gradient(160deg, rgba(255, 255, 255, 0.06), rgba(10, 8, 6, 0.62));
+  border: 1px solid rgba(255, 238, 205, 0.12);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 18px 44px rgba(0, 0, 0, 0.35);
+  transition: transform 0.5s var(--spring), box-shadow 0.4s, border-color 0.3s;
+  overflow: hidden;
+}
+
+.work-card:hover {
+  transform: translateY(-6px) scale(1.01);
+  border-color: rgba(240, 211, 147, 0.35);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.22), 0 30px 70px rgba(0, 0, 0, 0.5);
+}
+
+.work-thumb {
+  border-radius: 24px 24px 0 0;
+}
+
+.work-grade {
+  border-radius: 12px;
+  backdrop-filter: blur(12px);
+  background: rgba(8, 6, 5, 0.7);
+}
+
+.gallery-head {
+  border-bottom-color: rgba(255, 238, 205, 0.12);
+}
+
+.board {
+  border-radius: 28px;
+}
+
+.offline-banner {
+  border-radius: 16px;
+  background: rgba(240, 211, 147, 0.08);
+  border: 1px solid rgba(240, 211, 147, 0.18);
+  border-left: 3px solid rgba(240, 211, 147, 0.6);
+  backdrop-filter: blur(14px);
+}
+
+/* ---------- 滚动动效 ---------- */
+
+.primary-btn,
+.ghost-btn,
+.mini-btn,
+.tool-btn,
+.chip,
+.glaze-card,
+.work-card,
+.brush-btn,
+.stamp-btn {
+  will-change: transform;
+}
+
+@keyframes screenEnter {
+  from {
+    opacity: 0;
+    transform: scale(1.015);
+    filter: blur(6px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+    filter: blur(0);
+  }
+}
+
+.screen-wrap {
+  animation: screenEnter 0.75s var(--ease-out);
+}
+
+.stage-heading,
+.reveal-head,
+.glaze-head {
+  animation: fadeUp 0.8s var(--ease-out) 0.05s backwards;
+}
+
+/* ---------- 响应式补充 ---------- */
+
+@media (max-width: 900px) {
+  .topbar {
+    top: 8px;
+    left: 8px;
+    right: 8px;
+    height: 56px;
+    padding: 0 12px;
+    border-radius: 24px;
+  }
+  .stage-heading {
+    top: 74px;
+  }
+  .clay-dock {
+    left: 8px;
+    right: 8px;
+    bottom: 8px;
+    border-radius: 22px;
+  }
+  .panel {
+    border-radius: 22px;
+    padding: 16px;
+  }
+  .dialogue {
+    border-radius: 24px;
+  }
+  .modal-card {
+    border-radius: 26px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
   }
 }

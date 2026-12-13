@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { createStage, dustField, vesselGeometry } from '../three/stage.ts'
-import { glowTexture, textSprite } from '../three/textures.ts'
+import { glowTexture } from '../three/textures.ts'
 import { glazes } from '../game/data.ts'
 import type { FiringResult, GlazeId, ShellPoint } from '../game/types.ts'
 
@@ -34,6 +34,7 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
       background: '#070605',
       fog: ['#070605', 2, 7],
       exposure: 1.1,
+      zoomable: true,
     })
     const { scene, camera, renderer } = stage
 
@@ -138,11 +139,6 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     halo.position.set(0, 0.22, -0.1)
     halo.scale.set(1.4, 1.4, 1)
     scene.add(halo)
-
-    const plaque = textSprite(glaze.name, { bg: 'rgba(10,8,6,0.7)', color: '#e4d3b0', fontSize: 58 })
-    plaque.position.set(0.4, 0.02, 0.02)
-    plaque.scale.multiplyScalar(0.32)
-    scene.add(plaque)
 
     /* ---------------- 开窑动画 ---------------- */
     let t = 0

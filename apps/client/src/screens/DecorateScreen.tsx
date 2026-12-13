@@ -31,6 +31,7 @@ export default function DecorateScreen() {
   const [turning, setTurning] = useState(false)
   const [strokes, setStrokes] = useState(0)
   const [result, setResult] = useState<DecorationResult | null>(null)
+  const [preview, setPreview] = useState<string | null>(null)
   const apiRef = useRef<DecorApi | null>(null)
 
   if (!glazeId || !vessel) {
@@ -72,6 +73,8 @@ export default function DecorateScreen() {
     if (!exp) return
     const score = Math.round(clamp(18 + Math.min(exp.strokes, 24) * 2.2 + Math.min(exp.coverage, 0.6) * 70, 0, 100))
     const deco: DecorationResult = { ...exp, score }
+    const shot = apiRef.current?.capture() ?? null
+    setPreview(shot)
     setDecoration(deco)
     setResult(deco)
   }
@@ -199,7 +202,7 @@ export default function DecorateScreen() {
         <Modal onClose={() => setResult(null)}>
           <div className="modal-kicker">绘瓷已成</div>
           <div className="deco-preview">
-            <img src={result.dataUrl} alt="瓷面纹样" />
+            <img src={preview ?? result.dataUrl} alt="瓷面纹样" />
             <div className="deco-preview-info">
               <h3 className="modal-title">{glaze.name} · {formId === 'meiping' ? '梅瓶' : formId === 'yuhuchun' ? '玉壶春瓶' : '盖罐'}</h3>
               <div className="score-row compact">

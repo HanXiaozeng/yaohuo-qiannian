@@ -86,15 +86,15 @@ export const glazes: Record<GlazeId, Glaze> = {
   qinghua: {
     id: 'qinghua',
     name: '青花',
-    pigment: '#1d3f78',
-    base: '#f5f2e8',
+    pigment: '#12315c',
+    base: '#f6f1e4',
     note: '钴料绘于素坯，罩透明釉，一次高温烧成。发色全看火候与气氛。',
     underglaze: true,
   },
   qingci: {
     id: 'qingci',
     name: '青瓷',
-    pigment: '#6f9075',
+    pigment: '#587a61',
     base: '#dde8da',
     note: '以铁为呈色剂，还原焰中烧成，釉色如雨过天青。',
     underglaze: true,
@@ -102,7 +102,7 @@ export const glazes: Record<GlazeId, Glaze> = {
   langyao: {
     id: 'langyao',
     name: '郎窑红',
-    pigment: '#e2b25c',
+    pigment: '#d8ae52',
     base: '#9e2a1c',
     note: '铜红釉，须在强还原气氛中烧成，十窑九不成。',
     underglaze: false,
@@ -110,7 +110,7 @@ export const glazes: Record<GlazeId, Glaze> = {
   yingqing: {
     id: 'yingqing',
     name: '影青',
-    pigment: '#7fa6a1',
+    pigment: '#6f9a94',
     base: '#e9f1ee',
     note: '青白瓷，釉薄处泛白，积釉处见青，光照见影。',
     underglaze: true,

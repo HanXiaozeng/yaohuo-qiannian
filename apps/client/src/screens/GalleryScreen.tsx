@@ -85,7 +85,7 @@ export default function GalleryScreen() {
 
       {offline && (
         <div className="offline-banner">
-          未连接到展馆服务，当前显示本机作品。运行 <code>npm run dev:server</code> 后，作品会同步到展馆。
+          展馆暂未连通，先看看本机的窑藏。稍后重试，作品会自动同步到展馆。
         </div>
       )}
 
@@ -149,7 +149,7 @@ export default function GalleryScreen() {
           )}
           <div className="board-note">
             <span className="hint-seal">展</span>
-            作品会保存在展馆服务端（SQLite），所有窑工都能看到。
+            入藏之后，所有窑工都能在这里看见你的瓷器。
           </div>
         </aside>
       </div>

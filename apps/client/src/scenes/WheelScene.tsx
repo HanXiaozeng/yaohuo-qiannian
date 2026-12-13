@@ -16,15 +16,21 @@ export interface WheelSnapshot {
 interface Props {
   tool: WheelTool
   quality: number
+  zoom: number
   initial?: { points: ShellPoint[]; height: number } | null
+  onZoom: (zoom: number) => void
   onSnapshot: (s: WheelSnapshot) => void
   onApi: (api: { reset: () => void }) => void
 }
 
-export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }: Props) {
+export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSnapshot, onApi }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const toolRef = useRef(tool)
   toolRef.current = tool
+  const zoomRef = useRef(zoom)
+  zoomRef.current = zoom
+  const zoomCb = useRef(onZoom)
+  zoomCb.current = onZoom
   const snapRef = useRef(onSnapshot)
   snapRef.current = onSnapshot
   const qualityRef = useRef(quality)
@@ -238,6 +244,13 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
     const plane = new THREE.Plane(new THREE.Vector3(0, 0, 1), 0)
     const hitPoint = new THREE.Vector3()
     let dragging = false
+    let panning = false
+    let panX = 0
+    let panY = 0
+    let panOriginX = 0
+    let panOriginY = 0
+    let panPointerX = 0
+    let panPointerY = 0
     let pointerInside = false
     let dirty = true
     let startPoints: ShellPoint[] = []
@@ -285,6 +298,15 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
     apiRef.current({ reset })
 
     const onPointerDown = (e: PointerEvent) => {
+      if (e.button === 2) {
+        panning = true
+        panOriginX = panX
+        panOriginY = panY
+        panPointerX = e.clientX
+        panPointerY = e.clientY
+        renderer.domElement.setPointerCapture(e.pointerId)
+        return
+      }
       if (e.button !== 0) return
       setNdc(e)
       const p = project()
@@ -310,6 +332,11 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
     }
 
     const onPointerMove = (e: PointerEvent) => {
+      if (panning) {
+        panX = THREE.MathUtils.clamp(panOriginX - (e.clientX - panPointerX) * 0.00045, -0.16, 0.16)
+        panY = THREE.MathUtils.clamp(panOriginY + (e.clientY - panPointerY) * 0.00045, -0.1, 0.1)
+        return
+      }
       setNdc(e)
       const p = project()
       pointerInside = !!p
@@ -370,9 +397,17 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
 
     const onPointerUp = (e: PointerEvent) => {
       dragging = false
+      panning = false
       if (renderer.domElement.hasPointerCapture(e.pointerId)) {
         renderer.domElement.releasePointerCapture(e.pointerId)
       }
+    }
+
+    const onContext = (e: Event) => e.preventDefault()
+    const onResetView = () => {
+      panX = 0
+      panY = 0
+      zoomCb.current(1)
     }
 
     const cvs = renderer.domElement
@@ -385,6 +420,16 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
       cursor.visible = false
       cursorDot.visible = false
     })
+    cvs.addEventListener('contextmenu', onContext)
+    cvs.addEventListener('dblclick', onResetView)
+
+    const onWheel = (e: WheelEvent) => {
+      e.preventDefault()
+      const next = THREE.MathUtils.clamp(zoomRef.current * (e.deltaY > 0 ? 0.92 : 1.08), 0.75, 2.4)
+      zoomRef.current = next
+      zoomCb.current(next)
+    }
+    cvs.addEventListener('wheel', onWheel, { passive: false })
 
     /* ---------------- 帧循环 ---------------- */
     const baseCam = camera.position.clone()
@@ -412,9 +457,14 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
       }
       if (any) pa.needsUpdate = true
 
-      camera.position.x = 0.12 + Math.sin(time * 0.18) * 0.01
-      camera.position.y = 0.36 + Math.sin(time * 0.27) * 0.005
-      camera.lookAt(0, 0.12, 0)
+      camera.position.x = 0.12 + Math.sin(time * 0.18) * 0.01 + panX
+      camera.position.y = 0.36 + Math.sin(time * 0.27) * 0.005 + panY
+      camera.lookAt(panX, 0.12 + panY, 0)
+      const targetFov = 40 / zoomRef.current
+      if (Math.abs(camera.fov - targetFov) > 0.01) {
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 10)
+        camera.updateProjectionMatrix()
+      }
       dust.points.rotation.y = time * 0.015
       void pointerInside
       void flexible
@@ -428,6 +478,9 @@ export default function WheelScene({ tool, quality, initial, onSnapshot, onApi }
       cvs.removeEventListener('pointermove', onPointerMove)
       cvs.removeEventListener('pointerup', onPointerUp)
       cvs.removeEventListener('pointercancel', onPointerUp)
+      cvs.removeEventListener('contextmenu', onContext)
+      cvs.removeEventListener('dblclick', onResetView)
+      cvs.removeEventListener('wheel', onWheel)
       stage.dispose()
     }
   }, [])

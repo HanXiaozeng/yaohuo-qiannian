@@ -16,6 +16,7 @@ export interface DecorApi {
   clear: () => void
   stamp: (kind: StampKind) => void
   seal: () => void
+  capture: () => string
   export: () => { dataUrl: string; strokes: number; coverage: number }
 }
 
@@ -57,7 +58,9 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       lookAt: [0, 0.2, 0],
       background: '#0c0908',
       fog: ['#0c0908', 1.4, 4],
-      exposure: 1.02,
+      exposure: 1.0,
+      toneMapping: THREE.NeutralToneMapping,
+      zoomable: true,
     })
     const { scene, camera, renderer } = stage
 
@@ -94,12 +97,12 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
 
     const mat = new THREE.MeshPhysicalMaterial({
       map: texture,
-      roughness: 0.52,
-      clearcoat: 0.35,
-      clearcoatRoughness: 0.65,
-      metalness: 0.02,
+      roughness: 0.42,
+      clearcoat: 0.18,
+      clearcoatRoughness: 0.72,
+      metalness: 0,
       side: THREE.DoubleSide,
-      envMapIntensity: 0.7,
+      envMapIntensity: 0.4,
     })
     const vessel = new THREE.Mesh(geo, mat)
     vessel.castShadow = true
@@ -176,9 +179,9 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
 
     const strokeStyle = (kind: BrushKind) => {
       if (kind === 'gold') return { color: '#d8b264', alpha: 0.95, scale: 0.7 }
-      if (kind === 'wash') return { color: glaze.pigment, alpha: 0.14, scale: 3.4 }
-      if (kind === 'dot') return { color: glaze.pigment, alpha: 0.62, scale: 1.5 }
-      return { color: glaze.pigment, alpha: 0.92, scale: 1 }
+      if (kind === 'wash') return { color: glaze.pigment, alpha: 0.18, scale: 3.4 }
+      if (kind === 'dot') return { color: glaze.pigment, alpha: 0.7, scale: 1.5 }
+      return { color: glaze.pigment, alpha: 0.96, scale: 1 }
     }
 
     const drawStroke = (cmd: Extract<Cmd, { kind: 'stroke' }>) => {
@@ -345,8 +348,8 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     scene.add(water)
 
     /* ---------------- 光 ---------------- */
-    scene.add(new THREE.AmbientLight('#5b4a3a', 0.5))
-    const key = new THREE.SpotLight('#ffe0b8', 40, 4, 0.6, 0.9, 1.35)
+    scene.add(new THREE.AmbientLight('#5b4a3a', 0.4))
+    const key = new THREE.SpotLight('#ffe0b8', 30, 4, 0.6, 0.9, 1.35)
     key.position.set(0.6, 1.2, 0.75)
     key.target.position.set(0, 0.16, 0)
     key.castShadow = true
@@ -354,10 +357,10 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     key.shadow.bias = -0.0008
     scene.add(key, key.target)
 
-    const rim = new THREE.PointLight('#ff8f4a', 3.4, 2, 1.7)
+    const rim = new THREE.PointLight('#ff8f4a', 2.6, 2, 1.7)
     rim.position.set(-0.5, 0.35, -0.45)
     scene.add(rim)
-    const fill = new THREE.PointLight('#93b4d6', 2.4, 2, 1.8)
+    const fill = new THREE.PointLight('#93b4d6', 1.8, 2, 1.8)
     fill.position.set(0.7, 0.25, 0.55)
     scene.add(fill)
 
@@ -490,10 +493,12 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
 
     const api: DecorApi = {
       undo: () => {
-        const idx = [...commands].reverse().findIndex((c) => c.kind === 'stroke')
-        if (idx < 0) return
-        commands.splice(commands.length - 1 - idx, 1)
-        strokeCount = commands.filter((c) => c.kind === 'stroke').length
+        if (!commands.length) return
+        commands.pop()
+        strokeCount = commands.reduce(
+          (n, c) => n + (c.kind === 'stroke' ? 1 : c.kind === 'stamp' ? 3 : 1),
+          0,
+        )
         strokeCb.current(strokeCount)
         redrawAll()
       },
@@ -511,7 +516,38 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       },
       seal: () => {
         commands.push({ kind: 'seal', x: 120, y: Math.max(80, (1 - (lastV || 0.3)) * SIZE + 80) })
+        strokeCount += 1
+        strokeCb.current(strokeCount)
         redrawAll()
+      },
+      capture: () => {
+        const wasVisible = cursor.visible
+        cursor.visible = false
+        cursorDot.visible = false
+        renderer.render(scene, camera)
+        const src = renderer.domElement
+        const out = document.createElement('canvas')
+        out.width = 720
+        out.height = 540
+        const octx = out.getContext('2d')!
+        const sw = src.width
+        const sh = src.height
+        const target = 720 / 540
+        const sa = sw / sh
+        let sx = 0
+        let sy = 0
+        let cw = sw
+        let ch = sh
+        if (sa > target) {
+          cw = sh * target
+          sx = (sw - cw) / 2
+        } else {
+          ch = sw / target
+          sy = (sh - ch) / 2
+        }
+        octx.drawImage(src, sx, sy, cw, ch, 0, 0, 720, 540)
+        cursor.visible = wasVisible
+        return out.toDataURL('image/jpeg', 0.9)
       },
       export: () => {
         const tmp = document.createElement('canvas')

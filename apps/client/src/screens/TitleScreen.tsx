@@ -70,16 +70,10 @@ export default function TitleScreen() {
           <button className="link-btn" onClick={() => st.go('gallery')}>
             窑口展馆
           </button>
-          <span className="dot">·</span>
-          <span className="offline-tip">支持离线体验</span>
         </div>
       </div>
 
       <div className="title-vertical">工匠来八方 · 器成天下走</div>
-      <div className="title-foot">
-        <span>实时三维 · 程序化生成 · 无外部素材</span>
-        <span>WEB / DESKTOP / MOBILE</span>
-      </div>
     </div>
   )
 }

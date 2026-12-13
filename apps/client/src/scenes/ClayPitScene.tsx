@@ -45,6 +45,7 @@ export default function ClayPitScene({ dug, onDig }: Props) {
       fog: ['#2c2117', 3.6, 10],
       exposure: 0.98,
       alpha: true,
+      zoomable: true,
     })
     const { scene, camera, renderer } = stage
 
