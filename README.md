@@ -7,6 +7,14 @@
 
 ![five stages](https://img.shields.io/badge/工序-取土·拉坯·绘瓷·烧窑·开窑-c9a227) ![stack](https://img.shields.io/badge/stack-React·Three.js·Fastify·SQLite-1d3f78)
 
+![窑火千年 · 封面](docs/screenshots/01-title.png)
+
+| 拉坯 · 缩放与平移 | 绘瓷 · 3D 落笔 |
+| :---: | :---: |
+| ![拉坯](docs/screenshots/03-wheel.png) | ![绘瓷](docs/screenshots/04-decorate.png) |
+| **烧窑 · 实时火路** | **开窑 · 品级揭晓** |
+| ![烧窑](docs/screenshots/05-kiln.png) | ![开窑](docs/screenshots/06-reveal.png) |
+
 ---
 
 ## 一、为什么是「窑火千年」
