@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import { useGame } from './state/store.ts'
 import TopBar from './ui/TopBar.tsx'
 import Codex from './ui/Codex.tsx'
@@ -16,6 +17,32 @@ export default function App() {
   const codexOpen = useGame((s) => s.codexOpen)
   const quality = useGame((s) => s.quality)
   useDraggableUI()
+
+  // 防止误触：禁用右键菜单、文字选择与复制；输入框仍可键入。
+  // 右键拖动仍用于拉坯平移 / 绘瓷转瓶（只拦截浏览器菜单，不拦截 pointer 事件）。
+  useEffect(() => {
+    const editable = (target: EventTarget | null) =>
+      target instanceof Element && !!target.closest('input, textarea, [contenteditable="true"]')
+    const prevent = (e: Event) => e.preventDefault()
+    const onSelectStart = (e: Event) => {
+      if (!editable(e.target)) e.preventDefault()
+    }
+    const onDragStart = (e: Event) => {
+      if (!editable(e.target)) e.preventDefault()
+    }
+    document.addEventListener('contextmenu', prevent)
+    document.addEventListener('copy', prevent)
+    document.addEventListener('cut', prevent)
+    document.addEventListener('selectstart', onSelectStart)
+    document.addEventListener('dragstart', onDragStart)
+    return () => {
+      document.removeEventListener('contextmenu', prevent)
+      document.removeEventListener('copy', prevent)
+      document.removeEventListener('cut', prevent)
+      document.removeEventListener('selectstart', onSelectStart)
+      document.removeEventListener('dragstart', onDragStart)
+    }
+  }, [])
 
   return (
     <div className="app">

@@ -5012,3 +5012,31 @@ button:not(:disabled):active {
   top: -6px;
   right: 0;
 }
+
+/* ==========================================================================
+   防误触：关闭文字选择 / 复制与图片拖拽（输入框保留键入与选区）
+   ========================================================================== */
+html,
+body,
+.app,
+.app * {
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+  -webkit-tap-highlight-color: transparent;
+}
+.app input,
+.app textarea,
+input,
+textarea {
+  -webkit-user-select: text !important;
+  user-select: text !important;
+  -webkit-touch-callout: default;
+}
+.app img,
+.app canvas,
+.app svg,
+.app a {
+  -webkit-user-drag: none;
+  user-drag: none;
+}
