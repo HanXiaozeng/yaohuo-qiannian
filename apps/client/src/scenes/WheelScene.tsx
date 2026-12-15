@@ -28,7 +28,7 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
   const toolRef = useRef(tool)
   toolRef.current = tool
   const zoomRef = useRef(zoom)
-  zoomRef.current = zoom
+  const sentZoomRef = useRef(zoom)
   const zoomCb = useRef(onZoom)
   zoomCb.current = onZoom
   const snapRef = useRef(onSnapshot)
@@ -37,6 +37,15 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
   qualityRef.current = quality
   const apiRef = useRef(onApi)
   apiRef.current = onApi
+
+  // 只接受“外部”（缩放按钮 / 重置）传入的缩放；
+  // 滚轮产生的父级回传值不会反向覆盖正在进行的滚轮缩放，避免来回抖动。
+  useEffect(() => {
+    if (Math.abs(zoom - sentZoomRef.current) > 0.0005) {
+      zoomRef.current = zoom
+      sentZoomRef.current = zoom
+    }
+  }, [zoom])
 
   useEffect(() => {
     const el = ref.current
@@ -151,6 +160,14 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
       side: THREE.DoubleSide,
       envMapIntensity: 0.6,
     })
+    // 放大时最容易闪的是旋转的辘轳木纹与泥料颗粒：提高各向异性过滤
+    const maxAniso = Math.min(16, renderer.capabilities.getMaxAnisotropy())
+    for (const tex of [clayMat.map, wheelTop.map]) {
+      if (tex) {
+        tex.anisotropy = maxAniso
+        tex.needsUpdate = true
+      }
+    }
     let geo = vesselGeometry(points, height, 96)
     const clay = new THREE.Mesh(geo, clayMat)
     clay.castShadow = true
@@ -407,6 +424,8 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     const onResetView = () => {
       panX = 0
       panY = 0
+      zoomRef.current = 1
+      sentZoomRef.current = 1
       zoomCb.current(1)
     }
 
@@ -431,6 +450,7 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
       if (zoomTimer) return
       zoomTimer = window.setTimeout(() => {
         zoomTimer = null
+        sentZoomRef.current = zoomRef.current
         zoomCb.current(zoomRef.current)
       }, 80)
     }

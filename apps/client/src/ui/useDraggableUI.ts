@@ -1,6 +1,16 @@
 import { useEffect } from 'react'
 
-const STORAGE = 'yaohuo.drag.v1'
+const LEGACY_STORAGE = 'yaohuo.drag.v1'
+
+/** 本次会话内的窗口位置；不写入 localStorage，刷新 / 重启即还原 */
+const dragMap: Record<string, { x: number; y: number }> = {}
+
+export function resetDraggedUI() {
+  for (const key of Object.keys(dragMap)) delete dragMap[key]
+  document.querySelectorAll<HTMLElement>('[data-drag-layer]').forEach((el) => {
+    el.style.translate = ''
+  })
+}
 const SELECTOR = [
   '.panel',
   '.modal-card',
@@ -17,23 +27,7 @@ const SELECTOR = [
   '.guide-card',
   '.glaze-head',
   '.stage-heading',
-  '.topbar',
 ].join(',')
-
-function readMap(): Record<string, { x: number; y: number }> {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE) || '{}')
-  } catch {
-    return {}
-  }
-}
-function writeMap(map: Record<string, { x: number; y: number }>) {
-  try {
-    localStorage.setItem(STORAGE, JSON.stringify(map))
-  } catch {
-    /* ignore */
-  }
-}
 
 function layerKey(el: HTMLElement): string {
   const classes = Array.from(el.classList)
@@ -53,7 +47,6 @@ function prepare(el: HTMLElement, map: Record<string, { x: number; y: number }>)
   el.dataset.dragKey = key
   const pos = map[key]
   if (pos && (pos.x || pos.y)) el.style.translate = `${pos.x}px ${pos.y}px`
-  if (el.classList.contains('topbar')) return
   if (el.querySelector(':scope > .drag-grip')) return
   const grip = document.createElement('span')
   grip.className = 'drag-grip'
@@ -65,11 +58,15 @@ function prepare(el: HTMLElement, map: Record<string, { x: number; y: number }>)
 
 export function useDraggableUI() {
   useEffect(() => {
-    const map = readMap()
+    try {
+      localStorage.removeItem(LEGACY_STORAGE)
+    } catch {
+      /* ignore */
+    }
     let frame = 0
     const scan = () => {
       frame = 0
-      document.querySelectorAll<HTMLElement>(SELECTOR).forEach((el) => prepare(el, map))
+      document.querySelectorAll<HTMLElement>(SELECTOR).forEach((el) => prepare(el, dragMap))
     }
     const schedule = () => {
       if (!frame) frame = requestAnimationFrame(scan)
@@ -102,7 +99,7 @@ export function useDraggableUI() {
       // 允许在画布之外拖动浮层；dialogue 由整张卡或握把拖动
       const key = layer.dataset.dragKey
       if (!key) return
-      const pos = map[key] ?? { x: 0, y: 0 }
+      const pos = dragMap[key] ?? { x: 0, y: 0 }
       drag = { layer, startX: e.clientX, startY: e.clientY, baseX: pos.x, baseY: pos.y, prevZ: layer.style.zIndex }
       moved = false
       layer.style.transition = 'none'
@@ -117,7 +114,7 @@ export function useDraggableUI() {
       if (Math.abs(x - drag.baseX) + Math.abs(y - drag.baseY) > 3) moved = true
       const key = drag.layer.dataset.dragKey
       if (!key) return
-      map[key] = { x, y }
+      dragMap[key] = { x, y }
       drag.layer.style.translate = `${x}px ${y}px`
     }
     const onUp = () => {
@@ -125,7 +122,6 @@ export function useDraggableUI() {
       drag.layer.classList.remove('is-dragging')
       drag.layer.style.zIndex = drag.prevZ
       drag.layer.style.transition = ''
-      writeMap(map)
       drag = null
       if (moved) {
         suppressClick = true
@@ -153,9 +149,8 @@ export function useDraggableUI() {
       if (!layer || !keyReset(t)) return
       const key = layer.dataset.dragKey
       if (!key) return
-      delete map[key]
+      delete dragMap[key]
       layer.style.translate = '0px 0px'
-      writeMap(map)
     }
     const keyReset = (t: Element) => !!t.closest('.drag-grip') || !!t.closest('.brand') || t.hasAttribute('data-drag-handle')
 

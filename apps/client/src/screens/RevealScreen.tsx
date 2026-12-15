@@ -206,7 +206,7 @@ export default function RevealScreen() {
           <span>峰值 <b>{firing.peak}°C</b></span>
         </div>
         <p className="reveal-unlock">
-          {sCount > 0 ? `已藏 S 级 ${sCount} 件 · 进阶泥料、釉色、器型与窑炉已解锁` : '首次炼出 S 级，可解锁紫金土、釉里红、天青、甜白、天球瓶、葫芦瓶、赏瓶与气窑、电窑'}
+          {sCount > 0 ? '进阶泥料、釉色、器型与窑炉已解锁' : '炼出 S 级后，解锁紫金土、釉里红、天青、甜白、天球瓶、葫芦瓶、赏瓶与气窑、电窑'}
         </p>
       </aside>
 

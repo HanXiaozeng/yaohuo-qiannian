@@ -15,7 +15,6 @@ import { useDraggableUI } from './ui/useDraggableUI.ts'
 export default function App() {
   const stage = useGame((s) => s.stage)
   const codexOpen = useGame((s) => s.codexOpen)
-  const quality = useGame((s) => s.quality)
   useDraggableUI()
 
   // 防止误触：禁用右键菜单、文字选择与复制；输入框仍可键入。
@@ -48,7 +47,7 @@ export default function App() {
     <div className="app">
       {stage !== 'title' && stage !== 'story' && <TopBar />}
 
-      <main key={`${stage}-${quality}`} className="screen-wrap">
+      <main key={stage} className="screen-wrap">
         {stage === 'title' && <TitleScreen />}
         {stage === 'story' && <StoryScreen />}
         {stage === 'clay' && <ClayScreen />}

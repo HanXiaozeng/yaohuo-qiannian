@@ -61,6 +61,8 @@ const GradeShader = {
     contrast: { value: 1.06 },
     saturation: { value: 1.07 },
     vignette: { value: 0.22 },
+    texelSize: { value: new THREE.Vector2(1 / 1024, 1 / 1024) },
+    sharpness: { value: 0.22 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
@@ -74,10 +76,19 @@ const GradeShader = {
     uniform float contrast;
     uniform float saturation;
     uniform float vignette;
+    uniform vec2 texelSize;
+    uniform float sharpness;
     varying vec2 vUv;
     void main() {
       vec4 c = texture2D(tDiffuse, vUv);
-      vec3 col = c.rgb;
+      // 参考 Photon 的 CAS 思路：只锐化局部对比不强的边缘，避免明显白边
+      vec3 n = texture2D(tDiffuse, vUv + vec2(0.0, texelSize.y)).rgb;
+      vec3 s = texture2D(tDiffuse, vUv - vec2(0.0, texelSize.y)).rgb;
+      vec3 e = texture2D(tDiffuse, vUv + vec2(texelSize.x, 0.0)).rgb;
+      vec3 w = texture2D(tDiffuse, vUv - vec2(texelSize.x, 0.0)).rgb;
+      vec3 blur = (n + s + e + w) * 0.25;
+      float local = max(max(abs(c.r - blur.r), abs(c.g - blur.g)), abs(c.b - blur.b));
+      vec3 col = c.rgb + (c.rgb - blur) * sharpness * (1.0 - smoothstep(0.28, 0.85, local));
       col = (col - 0.5) * contrast + 0.5;
       float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
       col = mix(vec3(l), col, saturation);
@@ -91,8 +102,8 @@ const GradeShader = {
 export function createStage(container: HTMLElement, opts: StageOptions = {}): StageHandle {
   const width = Math.max(1, container.clientWidth)
   const height = Math.max(1, container.clientHeight)
-  const quality = opts.quality ?? getQuality()
-  const q = QUALITY[quality]
+  let currentQuality: Quality = opts.quality ?? getQuality()
+  const q = QUALITY[currentQuality]
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -126,28 +137,38 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   const roomScene = new RoomEnvironment()
   const envRT = pmrem.fromScene(roomScene, 0.04)
   scene.environment = envRT.texture
-  scene.environmentIntensity = quality === 'high' ? 0.7 : 0.55
+  scene.environmentIntensity = currentQuality === 'high' ? 0.7 : 0.55
   roomScene.dispose()
   pmrem.dispose()
 
-  /* ---------------- 后期：泛光 / AO / 色彩 ---------------- */
+  /* ---------------- 后期：泛光 / 色彩（可运行时切画质） ---------------- */
   let composer: EffectComposer | null = null
-  if (opts.post !== false && quality !== 'performance' && !opts.alpha) {
+  let gradePass: ShaderPass | null = null
+
+  const makeComposer = () => {
+    if (opts.post === false || opts.alpha || currentQuality === 'performance') return null
+    const qq = QUALITY[currentQuality]
     const pr = renderer.getPixelRatio()
-    const rt = new THREE.WebGLRenderTarget(Math.round(width * pr), Math.round(height * pr), {
+    const w = Math.max(1, container.clientWidth)
+    const h = Math.max(1, container.clientHeight)
+    const rt = new THREE.WebGLRenderTarget(Math.round(w * pr), Math.round(h * pr), {
       type: THREE.HalfFloatType,
-      samples: q.msaa,
+      samples: qq.msaa,
     })
-    composer = new EffectComposer(renderer, rt)
-    composer.setPixelRatio(pr)
-    composer.addPass(new RenderPass(scene, camera))
-    if (q.bloom > 0) {
-      composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), q.bloom, 0.45, 1.04))
+    const c = new EffectComposer(renderer, rt)
+    c.setPixelRatio(pr)
+    c.addPass(new RenderPass(scene, camera))
+    if (qq.bloom > 0) {
+      c.addPass(new UnrealBloomPass(new THREE.Vector2(w, h), qq.bloom, 0.45, 1.04))
     }
-    composer.addPass(new OutputPass())
-    composer.addPass(new ShaderPass(GradeShader))
-    composer.setSize(width, height)
+    c.addPass(new OutputPass())
+    gradePass = new ShaderPass(GradeShader)
+    gradePass.uniforms.texelSize.value.set(1 / (w * pr), 1 / (h * pr))
+    c.addPass(gradePass)
+    c.setSize(w, h)
+    return c
   }
+  composer = makeComposer()
 
   const updates: Array<(dt: number, time: number) => void> = []
   const clock = new THREE.Clock()
@@ -194,8 +215,10 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     const h = Math.max(1, container.clientHeight)
     renderer.setSize(w, h)
     if (composer) {
-      composer.setPixelRatio(renderer.getPixelRatio())
+      const pr = renderer.getPixelRatio()
+      composer.setPixelRatio(pr)
       composer.setSize(w, h)
+      if (gradePass) gradePass.uniforms.texelSize.value.set(1 / (w * pr), 1 / (h * pr))
     }
     camera.aspect = w / h
     camera.updateProjectionMatrix()
@@ -206,6 +229,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     const prevRatio = renderer.getPixelRatio()
     const prevSize = renderer.getSize(new THREE.Vector2())
     const prevAspect = camera.aspect
+    const prevTexel = gradePass ? gradePass.uniforms.texelSize.value.clone() : null
     try {
       renderer.setPixelRatio(1)
       renderer.setSize(outW, outH, false)
@@ -213,6 +237,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
         composer.setPixelRatio(1)
         composer.setSize(outW, outH)
       }
+      if (gradePass) gradePass.uniforms.texelSize.value.set(1 / outW, 1 / outH)
       camera.aspect = outW / outH
       camera.updateProjectionMatrix()
       renderNow()
@@ -231,6 +256,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       }
       camera.aspect = prevAspect || baseAspect
       camera.updateProjectionMatrix()
+      if (gradePass && prevTexel) gradePass.uniforms.texelSize.value.copy(prevTexel)
     }
   }
 
@@ -241,7 +267,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     container,
     width,
     height,
-    quality,
+    quality: currentQuality,
     shadowSize: q.shadows,
     composer,
     addUpdate(fn) {
@@ -254,6 +280,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       ro.disconnect()
       renderer.domElement.removeEventListener('wheel', onWheel)
       renderer.domElement.removeEventListener('dblclick', onDoubleClick)
+      window.removeEventListener('yaohuo:quality', onQualityEvent)
       disposeScene(scene)
       composer?.dispose?.()
       envRT.dispose()
@@ -261,6 +288,47 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       if (renderer.domElement.parentElement === container) container.removeChild(renderer.domElement)
     },
   }
+  const applyShadowSize = (size: number) => {
+    scene.traverse((obj) => {
+      const light = obj as unknown as { isLight?: boolean; shadow?: THREE.LightShadow }
+      if (!light.isLight || !light.shadow) return
+      const sh = light.shadow
+      if (sh.mapSize.x !== size) {
+        sh.mapSize.set(size, size)
+        if (sh.map) {
+          sh.map.dispose()
+          sh.map = null
+        }
+      }
+    })
+  }
+
+  const applyQuality = (next: Quality) => {
+    if (next === currentQuality) return
+    currentQuality = next
+    const nq = QUALITY[next]
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, nq.ratio))
+    scene.environmentIntensity = next === 'high' ? 0.7 : 0.55
+    applyShadowSize(nq.shadows)
+    if (opts.post === false || opts.alpha || next === 'performance') {
+      composer?.dispose?.()
+      composer = null
+      gradePass = null
+    } else {
+      composer?.dispose?.()
+      composer = makeComposer()
+    }
+    handle.quality = next
+    handle.shadowSize = nq.shadows
+    handle.composer = composer
+  }
+
+  const onQualityEvent = (e: Event) => {
+    const next = (e as CustomEvent<Quality>).detail
+    if (next === 'high' || next === 'balanced' || next === 'performance') applyQuality(next)
+  }
+  window.addEventListener('yaohuo:quality', onQualityEvent)
+
   return handle
 }
 

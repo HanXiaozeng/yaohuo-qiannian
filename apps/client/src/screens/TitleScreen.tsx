@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import TitleScene from '../scenes/TitleScene.tsx'
+import SettingsModal from '../ui/SettingsModal.tsx'
 import { useGame } from '../state/store.ts'
 import { createSession } from '../net/api.ts'
 
@@ -7,6 +8,8 @@ export default function TitleScreen() {
   const st = useGame()
   const [name, setName] = useState(st.nickname)
   const [starting, setStarting] = useState(false)
+  const [settingsOpen, setSettingsOpen] = useState(false)
+  const [settingsClosing, setSettingsClosing] = useState(false)
 
   const start = () => {
     if (starting) return
@@ -17,6 +20,15 @@ export default function TitleScreen() {
       .then((r) => st.setPlayer({ ...r.player, token: r.token }))
       .catch(() => st.setPlayer(null))
     setTimeout(() => st.go('story'), 240)
+  }
+
+  const closeSettings = () => {
+    if (settingsClosing) return
+    setSettingsClosing(true)
+    window.setTimeout(() => {
+      setSettingsOpen(false)
+      setSettingsClosing(false)
+    }, 340)
   }
 
   return (
@@ -71,7 +83,9 @@ export default function TitleScreen() {
             窑口展馆
           </button>
           <span className="dot">·</span>
-          <span className="s-note">S 级 {st.sCount} 件</span>
+          <button className="link-btn" onClick={() => setSettingsOpen(true)}>
+            设置
+          </button>
         </div>
 
         <div className="quality-row" aria-label="画质">
@@ -91,6 +105,8 @@ export default function TitleScreen() {
       </div>
 
       <div className="title-vertical">工匠来八方 · 器成天下走</div>
+
+      {settingsOpen && <SettingsModal onClose={closeSettings} closing={settingsClosing} />}
     </div>
   )
 }

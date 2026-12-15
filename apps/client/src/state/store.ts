@@ -209,6 +209,11 @@ export const useGame = create<RunState & RunActions>((set, get) => {
         /* ignore */
       }
       set({ quality })
+      try {
+        window.dispatchEvent(new CustomEvent('yaohuo:quality', { detail: quality }))
+      } catch {
+        /* ignore */
+      }
     },
     setKilnId: (kilnId) => set({ kilnId }),
     toggleMute: () => set((s) => ({ muted: !s.muted })),
