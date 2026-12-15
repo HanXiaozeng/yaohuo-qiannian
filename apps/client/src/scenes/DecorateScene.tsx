@@ -1,23 +1,44 @@
 import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { createStage, dustField, vesselGeometry } from '../three/stage.ts'
-import { glowTexture, textSprite, woodTexture } from '../three/textures.ts'
+import { glowTexture, woodTexture } from '../three/textures.ts'
+import { createSealDecal } from '../three/seal.ts'
 import { glazes } from '../game/data.ts'
 import type { GlazeId, ShellPoint } from '../game/types.ts'
 
-export type BrushKind = 'line' | 'wash' | 'dot' | 'gold'
+export type BrushKind = 'line' | 'wash' | 'dot' | 'gold' | 'relief'
 export type StampKind = 'lotus' | 'wave' | 'cloud'
 export interface BrushState {
   kind: BrushKind
   size: number
 }
+export interface DecorExport {
+  dataUrl: string
+  strokes: number
+  coverage: number
+  reliefDataUrl: string
+  seal: string
+  analysis: {
+    coverage: number
+    strokes: number
+    stampCount: number
+    kinds: string[]
+    seal: boolean
+    relief: number
+    balance: number
+    hues: number
+    saturation: number
+    contrast: number
+  }
+}
 export interface DecorApi {
   undo: () => void
   clear: () => void
-  stamp: (kind: StampKind) => void
-  seal: () => void
-  capture: () => string
-  export: () => { dataUrl: string; strokes: number; coverage: number }
+  stamp: (kind: StampKind, v: number, scale: number, relief: boolean) => void
+  seal: (text: string) => void
+  view: (mode: 'front' | 'bottom') => void
+  capture: (width: number, height: number) => string
+  export: () => DecorExport
 }
 
 interface Props {
@@ -26,18 +47,32 @@ interface Props {
   glazeId: GlazeId
   brush: BrushState
   turning: boolean
+  initialSeal?: string
   onApi: (api: DecorApi) => void
   onStrokeCount: (n: number) => void
 }
 
 type Cmd =
   | { kind: 'stroke'; brush: BrushState; pts: Array<[number, number]> }
-  | { kind: 'stamp'; stamp: StampKind; v: number; color: string }
-  | { kind: 'seal'; x: number; y: number }
+  | { kind: 'stamp'; stamp: StampKind; v: number; color: string; scale: number; relief: boolean }
 
 const SIZE = 1024
 
-export default function DecorateScene({ points, height, glazeId, brush, turning, onApi, onStrokeCount }: Props) {
+function hsl(r: number, g: number, b: number) {
+  const max = Math.max(r, g, b)
+  const min = Math.min(r, g, b)
+  const l = (max + min) / 2
+  if (max === min) return { h: 0, s: 0, l }
+  const d = max - min
+  const s = l > 0.5 ? d / (2 - max - min) : d / (max + min)
+  let h = 0
+  if (max === r) h = ((g - b) / d + (g < b ? 6 : 0)) / 6
+  else if (max === g) h = ((b - r) / d + 2) / 6
+  else h = ((r - g) / d + 4) / 6
+  return { h, s, l }
+}
+
+export default function DecorateScene({ points, height, glazeId, brush, turning, initialSeal, onApi, onStrokeCount }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const brushRef = useRef(brush)
   brushRef.current = brush
@@ -47,6 +82,8 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
   apiRef.current = onApi
   const strokeCb = useRef(onStrokeCount)
   strokeCb.current = onStrokeCount
+  const initialSealRef = useRef(initialSeal ?? '')
+  initialSealRef.current = initialSeal ?? ''
 
   useEffect(() => {
     const el = ref.current
@@ -58,7 +95,7 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       lookAt: [0, 0.2, 0],
       background: '#0c0908',
       fog: ['#0c0908', 1.4, 4],
-      exposure: 1.0,
+      exposure: 0.88,
       toneMapping: THREE.NeutralToneMapping,
       zoomable: true,
     })
@@ -73,7 +110,6 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     table.receiveShadow = true
     scene.add(table)
 
-    // 背后的暗墙
     const screen = new THREE.Mesh(
       new THREE.PlaneGeometry(2.4, 1.8),
       new THREE.MeshStandardMaterial({ color: '#1b1511', roughness: 1 }),
@@ -81,22 +117,42 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     screen.position.set(0, 0.5, -1.15)
     scene.add(screen)
 
-    /* ---------------- 瓶身 ---------------- */
-    const group = new THREE.Group()
-    group.position.y = -0.005
-    scene.add(group)
+    /* ---------------- 旋转台 ---------------- */
+    const base = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.075, 0.09, 0.024, 40),
+      new THREE.MeshStandardMaterial({ color: '#20150f', roughness: 0.6 }),
+    )
+    base.position.y = 0.012
+    scene.add(base)
 
+    const centerY = 0.024 + height * 0.005
+    const pivot = new THREE.Group()
+    pivot.position.y = centerY
+    scene.add(pivot)
+
+    /* ---------------- 瓶身 ---------------- */
     const geo = vesselGeometry(points, height, 128)
     const canvas = document.createElement('canvas')
     canvas.width = SIZE
     canvas.height = SIZE
-    const ctx = canvas.getContext('2d', { willReadFrequently: true })!
+    const ctx = canvas.getContext('2d')!
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.SRGBColorSpace
     texture.anisotropy = 8
 
+    const reliefCanvas = document.createElement('canvas')
+    reliefCanvas.width = SIZE
+    reliefCanvas.height = SIZE
+    const rctx = reliefCanvas.getContext('2d')!
+    rctx.fillStyle = '#000'
+    rctx.fillRect(0, 0, SIZE, SIZE)
+    const reliefTex = new THREE.CanvasTexture(reliefCanvas)
+    reliefTex.anisotropy = 4
+
     const mat = new THREE.MeshPhysicalMaterial({
       map: texture,
+      bumpMap: reliefTex,
+      bumpScale: 0.032,
       roughness: 0.42,
       clearcoat: 0.18,
       clearcoatRoughness: 0.72,
@@ -107,30 +163,39 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     const vessel = new THREE.Mesh(geo, mat)
     vessel.castShadow = true
     vessel.receiveShadow = true
-    group.add(vessel)
+    vessel.position.y = -height * 0.005
+    pivot.add(vessel)
 
-    const base = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.075, 0.09, 0.024, 40),
-      new THREE.MeshStandardMaterial({ color: '#20150f', roughness: 0.6 }),
-    )
-    base.position.y = 0.012
-    group.add(base)
-    vessel.position.y = 0.024
+    // 底部印章
+    let sealText = ''
+    let sealMesh: THREE.Mesh | null = null
+    const setSeal = (text: string) => {
+      sealText = text.trim().slice(0, 4)
+      if (sealMesh) {
+        pivot.remove(sealMesh)
+        sealMesh.geometry.dispose()
+        ;(sealMesh.material as THREE.MeshBasicMaterial).map?.dispose()
+        ;(sealMesh.material as THREE.MeshBasicMaterial).dispose()
+        sealMesh = null
+      }
+      if (!sealText) return
+      const foot = Math.max(0.025, points[0].ro * 0.01 * 0.62)
+      sealMesh = createSealDecal(sealText, foot)
+      sealMesh.position.y = -height * 0.005 - 0.0012
+      pivot.add(sealMesh)
+    }
+    if (initialSealRef.current) setSeal(initialSealRef.current)
 
     const commands: Cmd[] = []
     let strokeCount = 0
+    let colorDirty = true
+    let reliefDirty = true
 
     /* ---------------- 画布 ---------------- */
-    const parseColor = (hex: string) => {
-      const n = parseInt(hex.replace('#', ''), 16)
-      return [(n >> 16) & 255, (n >> 8) & 255, n & 255] as [number, number, number]
-    }
-
     const paintBase = () => {
       ctx.clearRect(0, 0, SIZE, SIZE)
       ctx.fillStyle = glaze.base
       ctx.fillRect(0, 0, SIZE, SIZE)
-
       const rand = (() => {
         let s = 12345
         return () => {
@@ -145,7 +210,7 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
         ctx.arc(rand() * SIZE, rand() * SIZE, 3 + rand() * 26, 0, Math.PI * 2)
         ctx.fill()
       }
-      if (glazeId === 'qingci' || glazeId === 'yingqing') {
+      if (glazeId === 'qingci' || glazeId === 'yingqing' || glazeId === 'tianqing') {
         ctx.strokeStyle = 'rgba(90,110,100,0.10)'
         ctx.lineWidth = 1
         for (let i = 0; i < 26; i++) {
@@ -175,139 +240,159 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       ctx.moveTo(0, 6)
       ctx.lineTo(SIZE, 6)
       ctx.stroke()
+      rctx.fillStyle = '#000'
+      rctx.fillRect(0, 0, SIZE, SIZE)
     }
 
     const strokeStyle = (kind: BrushKind) => {
       if (kind === 'gold') return { color: '#d8b264', alpha: 0.95, scale: 0.7 }
       if (kind === 'wash') return { color: glaze.pigment, alpha: 0.18, scale: 3.4 }
       if (kind === 'dot') return { color: glaze.pigment, alpha: 0.7, scale: 1.5 }
+      if (kind === 'relief') return { color: '#aeb9c6', alpha: 0.28, scale: 1.3 }
       return { color: glaze.pigment, alpha: 0.96, scale: 1 }
     }
 
     const drawStroke = (cmd: Extract<Cmd, { kind: 'stroke' }>) => {
       if (!cmd.pts.length) return
+      const isRelief = cmd.brush.kind === 'relief'
       const s = strokeStyle(cmd.brush.kind)
-      ctx.save()
-      ctx.strokeStyle = s.color
-      ctx.fillStyle = s.color
-      ctx.globalAlpha = s.alpha
-      ctx.lineWidth = Math.max(1, cmd.brush.size * s.scale)
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
+      const target = isRelief ? rctx : ctx
+      target.save()
+      target.strokeStyle = isRelief ? '#ffffff' : s.color
+      target.fillStyle = isRelief ? '#ffffff' : s.color
+      target.globalAlpha = isRelief ? 0.95 : s.alpha
+      target.lineWidth = Math.max(1, cmd.brush.size * s.scale)
+      target.lineCap = 'round'
+      target.lineJoin = 'round'
       if (cmd.pts.length === 1) {
         const [x, y] = cmd.pts[0]
-        ctx.beginPath()
-        ctx.arc(x, y, ctx.lineWidth * 0.6, 0, Math.PI * 2)
-        ctx.fill()
+        target.beginPath()
+        target.arc(x, y, target.lineWidth * 0.6, 0, Math.PI * 2)
+        target.fill()
       } else {
-        ctx.beginPath()
-        ctx.moveTo(cmd.pts[0][0], cmd.pts[0][1])
-        for (let i = 1; i < cmd.pts.length; i++) ctx.lineTo(cmd.pts[i][0], cmd.pts[i][1])
-        ctx.stroke()
+        target.beginPath()
+        target.moveTo(cmd.pts[0][0], cmd.pts[0][1])
+        for (let i = 1; i < cmd.pts.length; i++) target.lineTo(cmd.pts[i][0], cmd.pts[i][1])
+        target.stroke()
       }
-      ctx.restore()
+      target.restore()
+      if (isRelief) {
+        ctx.save()
+        ctx.strokeStyle = s.color
+        ctx.fillStyle = s.color
+        ctx.globalAlpha = s.alpha
+        ctx.lineWidth = Math.max(1, cmd.brush.size * s.scale)
+        ctx.lineCap = 'round'
+        ctx.lineJoin = 'round'
+        if (cmd.pts.length === 1) {
+          ctx.beginPath()
+          ctx.arc(cmd.pts[0][0], cmd.pts[0][1], ctx.lineWidth * 0.6, 0, Math.PI * 2)
+          ctx.fill()
+        } else {
+          ctx.beginPath()
+          ctx.moveTo(cmd.pts[0][0], cmd.pts[0][1])
+          for (let i = 1; i < cmd.pts.length; i++) ctx.lineTo(cmd.pts[i][0], cmd.pts[i][1])
+          ctx.stroke()
+        }
+        ctx.restore()
+      }
     }
 
-    const drawStamp = (kind: StampKind, v: number, color: string) => {
+    const drawStampInto = (target: CanvasRenderingContext2D, kind: StampKind, v: number, color: string, scale: number) => {
       const y = (1 - v) * SIZE
-      ctx.save()
-      ctx.strokeStyle = color
-      ctx.fillStyle = color
-      ctx.lineWidth = 4
+      target.save()
+      target.translate(0, y)
+      target.scale(scale, scale)
+      target.strokeStyle = color
+      target.fillStyle = color
+      target.lineWidth = 4
       const band = 92
-      ctx.globalAlpha = 0.9
-      ctx.beginPath()
-      ctx.moveTo(0, y - band / 2 - 16)
-      ctx.lineTo(SIZE, y - band / 2 - 16)
-      ctx.moveTo(0, y + band / 2 + 16)
-      ctx.lineTo(SIZE, y + band / 2 + 16)
-      ctx.lineWidth = 3
-      ctx.stroke()
-
+      target.globalAlpha = 0.9
+      target.beginPath()
+      target.moveTo(0, -band / 2 - 16)
+      target.lineTo(SIZE, -band / 2 - 16)
+      target.moveTo(0, band / 2 + 16)
+      target.lineTo(SIZE, band / 2 + 16)
+      target.lineWidth = 3
+      target.stroke()
       if (kind === 'lotus') {
         for (let i = 0; i < 8; i++) {
           const cx = i * (SIZE / 8) + SIZE / 16
-          const cy = y
-          ctx.lineWidth = 4
+          target.lineWidth = 4
           for (let p = 0; p < 7; p++) {
             const a = (p / 7) * Math.PI * 2
-            ctx.beginPath()
-            ctx.ellipse(cx + Math.cos(a) * 20, cy + Math.sin(a) * 20, 22, 9, a, 0, Math.PI * 2)
-            ctx.stroke()
+            target.beginPath()
+            target.ellipse(cx + Math.cos(a) * 20, Math.sin(a) * 20, 22, 9, a, 0, Math.PI * 2)
+            target.stroke()
           }
-          ctx.beginPath()
-          ctx.arc(cx, cy, 7, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.beginPath()
-          ctx.lineWidth = 3
-          ctx.moveTo(cx, cy + 30)
-          ctx.bezierCurveTo(cx + 26, cy + 58, cx + 46, cy - 8, cx + 64, cy + 26)
-          ctx.stroke()
+          target.beginPath()
+          target.arc(cx, 0, 7, 0, Math.PI * 2)
+          target.fill()
+          target.beginPath()
+          target.lineWidth = 3
+          target.moveTo(cx, 30)
+          target.bezierCurveTo(cx + 26, 58, cx + 46, -8, cx + 64, 26)
+          target.stroke()
         }
       } else if (kind === 'wave') {
         for (let row = 0; row < 3; row++) {
-          const yy = y - 26 + row * 26
+          const yy = -26 + row * 26
           for (let i = 0; i < 26; i++) {
             const cx = i * (SIZE / 26) + (row % 2 ? 20 : 0)
-            ctx.beginPath()
-            ctx.lineWidth = 3.4
-            ctx.arc(cx, yy, 18, Math.PI, 0)
-            ctx.stroke()
+            target.beginPath()
+            target.lineWidth = 3.4
+            target.arc(cx, yy, 18, Math.PI, 0)
+            target.stroke()
           }
         }
       } else {
         for (let i = 0; i < 6; i++) {
           const cx = i * (SIZE / 6) + 40
-          const cy = y
-          ctx.lineWidth = 4
-          ctx.beginPath()
-          ctx.moveTo(cx - 58, cy + 14)
-          ctx.bezierCurveTo(cx - 40, cy - 26, cx - 6, cy - 26, cx, cy)
-          ctx.bezierCurveTo(cx + 6, cy - 26, cx + 40, cy - 26, cx + 58, cy + 14)
-          ctx.stroke()
-          ctx.beginPath()
-          ctx.arc(cx, cy + 2, 11, 0, Math.PI * 2)
-          ctx.stroke()
-          ctx.beginPath()
-          ctx.arc(cx + 34, cy + 22, 5, 0, Math.PI * 2)
-          ctx.fill()
-          ctx.beginPath()
-          ctx.arc(cx - 34, cy + 22, 5, 0, Math.PI * 2)
-          ctx.fill()
+          target.lineWidth = 4
+          target.beginPath()
+          target.moveTo(cx - 58, 14)
+          target.bezierCurveTo(cx - 40, -26, cx - 6, -26, cx, 0)
+          target.bezierCurveTo(cx + 6, -26, cx + 40, -26, cx + 58, 14)
+          target.stroke()
+          target.beginPath()
+          target.arc(cx, 2, 11, 0, Math.PI * 2)
+          target.stroke()
+          target.beginPath()
+          target.arc(cx + 34, 22, 5, 0, Math.PI * 2)
+          target.fill()
+          target.beginPath()
+          target.arc(cx - 34, 22, 5, 0, Math.PI * 2)
+          target.fill()
         }
       }
-      ctx.restore()
-    }
-
-    const drawSeal = (x: number, y: number) => {
-      ctx.save()
-      ctx.translate(x, y)
-      ctx.rotate(-0.06)
-      ctx.fillStyle = 'rgba(168,38,26,0.92)'
-      ctx.fillRect(-46, -46, 92, 92)
-      ctx.strokeStyle = 'rgba(245,230,205,0.95)'
-      ctx.lineWidth = 3
-      ctx.strokeRect(-38, -38, 76, 76)
-      ctx.fillStyle = 'rgba(245,230,205,0.95)'
-      ctx.font = '46px "Noto Serif SC","Songti SC",serif'
-      ctx.textAlign = 'center'
-      ctx.textBaseline = 'middle'
-      ctx.fillText('御窑', 0, 2)
-      ctx.restore()
+      target.restore()
     }
 
     const redrawAll = () => {
       paintBase()
       for (const cmd of commands) {
         if (cmd.kind === 'stroke') drawStroke(cmd)
-        else if (cmd.kind === 'stamp') drawStamp(cmd.stamp, cmd.v, cmd.color)
-        else drawSeal(cmd.x, cmd.y)
+        else {
+          drawStampInto(ctx, cmd.stamp, cmd.v, cmd.color, cmd.scale)
+          if (cmd.relief) drawStampInto(rctx, cmd.stamp, cmd.v, '#ffffff', cmd.scale)
+        }
       }
-      texture.needsUpdate = true
+      colorDirty = true
+      reliefDirty = true
     }
 
     paintBase()
     texture.needsUpdate = true
+    reliefTex.needsUpdate = true
+
+    // 未落笔时的底图快照：评分时以它为基准判断哪一笔是新画的，
+    // 避免把圈足露胎、胎色噪点误算成颜色。
+    const baseSampleCanvas = document.createElement('canvas')
+    baseSampleCanvas.width = 256
+    baseSampleCanvas.height = 256
+    const baseSampleCtx = baseSampleCanvas.getContext('2d')!
+    baseSampleCtx.drawImage(canvas, 0, 0, 256, 256)
+    const baseData = baseSampleCtx.getImageData(0, 0, 256, 256).data
 
     /* ---------------- 案头 ---------------- */
     const brushPot = new THREE.Mesh(
@@ -339,7 +424,6 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     pigmentDish.rotation.x = -Math.PI / 2
     pigmentDish.position.set(0.32, -0.574, 0.16)
     scene.add(pigmentDish)
-
     const water = new THREE.Mesh(
       new THREE.CylinderGeometry(0.09, 0.075, 0.06, 32, 1, true),
       new THREE.MeshStandardMaterial({ color: '#3f5050', roughness: 0.4, side: THREE.DoubleSide }),
@@ -348,22 +432,20 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     scene.add(water)
 
     /* ---------------- 光 ---------------- */
-    scene.add(new THREE.AmbientLight('#5b4a3a', 0.4))
-    const key = new THREE.SpotLight('#ffe0b8', 30, 4, 0.6, 0.9, 1.35)
+    scene.add(new THREE.AmbientLight('#5b4a3a', 0.3))
+    const key = new THREE.SpotLight('#ffe0b8', 22, 4, 0.6, 0.9, 1.35)
     key.position.set(0.6, 1.2, 0.75)
     key.target.position.set(0, 0.16, 0)
     key.castShadow = true
-    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.mapSize.set(stage.shadowSize, stage.shadowSize)
     key.shadow.bias = -0.0008
     scene.add(key, key.target)
-
     const rim = new THREE.PointLight('#ff8f4a', 2.6, 2, 1.7)
     rim.position.set(-0.5, 0.35, -0.45)
     scene.add(rim)
-    const fill = new THREE.PointLight('#93b4d6', 1.8, 2, 1.8)
+    const fill = new THREE.PointLight('#93b4d6', 1.2, 2, 1.8)
     fill.position.set(0.7, 0.25, 0.55)
     scene.add(fill)
-
     const dust = dustField(40, 0.6, 0.8, '#f4dcb2', 0.005)
     scene.add(dust.points)
 
@@ -385,10 +467,13 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
 
     let painting = false
     let activeStroke: Extract<Cmd, { kind: 'stroke' }> | null = null
-    let turningDrag = false
-    let turnStartX = 0
-    let turnStartRot = 0
-    let lastV = 0.3
+    let orbiting = false
+    let orbitStartX = 0
+    let orbitStartY = 0
+    let orbitOriginX = 0
+    let orbitOriginY = 0
+    let targetRotX = 0
+    let targetRotY = 0
 
     const setNdc = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect()
@@ -402,47 +487,71 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       return hits[0] ?? null
     }
 
-    const toCanvas = (uv: THREE.Vector2) => [uv.x * SIZE, (1 - uv.y) * SIZE] as [number, number]
-
     const pushPoint = (uv: THREE.Vector2) => {
       if (!activeStroke) return
       const [x, y] = toCanvas(uv)
       const pts = activeStroke.pts
       const prev = pts[pts.length - 1]
-      if (prev && Math.hypot(prev[0] - x, prev[1] - y) < 2) return
+      if (prev && Math.hypot(prev[0] - x, prev[1] - y) < 1.5) return
       pts.push([x, y])
-      lastV = uv.y
+      const isRelief = activeStroke.brush.kind === 'relief'
       const s = strokeStyle(activeStroke.brush.kind)
-      ctx.save()
-      ctx.strokeStyle = s.color
-      ctx.fillStyle = s.color
-      ctx.globalAlpha = s.alpha
-      ctx.lineWidth = Math.max(1, activeStroke.brush.size * s.scale)
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
+      const target = isRelief ? rctx : ctx
+      target.save()
+      target.strokeStyle = isRelief ? '#ffffff' : s.color
+      target.fillStyle = isRelief ? '#ffffff' : s.color
+      target.globalAlpha = isRelief ? 0.95 : s.alpha
+      target.lineWidth = Math.max(1, activeStroke.brush.size * s.scale)
+      target.lineCap = 'round'
+      target.lineJoin = 'round'
       if (prev && Math.abs(prev[0] - x) < 300) {
-        ctx.beginPath()
-        ctx.moveTo(prev[0], prev[1])
-        ctx.lineTo(x, y)
-        ctx.stroke()
+        target.beginPath()
+        target.moveTo(prev[0], prev[1])
+        target.lineTo(x, y)
+        target.stroke()
       } else {
-        ctx.beginPath()
-        ctx.arc(x, y, Math.max(1.5, activeStroke.brush.size * s.scale), 0, Math.PI * 2)
-        ctx.fill()
+        target.beginPath()
+        target.arc(x, y, Math.max(1.5, activeStroke.brush.size * s.scale), 0, Math.PI * 2)
+        target.fill()
       }
-      ctx.restore()
-      texture.needsUpdate = true
+      target.restore()
+      if (isRelief) {
+        ctx.save()
+        ctx.strokeStyle = s.color
+        ctx.fillStyle = s.color
+        ctx.globalAlpha = s.alpha
+        ctx.lineWidth = Math.max(1, activeStroke.brush.size * s.scale)
+        ctx.lineCap = 'round'
+        if (prev && Math.abs(prev[0] - x) < 300) {
+          ctx.beginPath()
+          ctx.moveTo(prev[0], prev[1])
+          ctx.lineTo(x, y)
+          ctx.stroke()
+        } else {
+          ctx.beginPath()
+          ctx.arc(x, y, Math.max(1.5, activeStroke.brush.size * s.scale), 0, Math.PI * 2)
+          ctx.fill()
+        }
+        ctx.restore()
+      }
+      if (isRelief) reliefDirty = true
+      colorDirty = true
     }
+
+    const toCanvas = (uv: THREE.Vector2) => [uv.x * SIZE, (1 - uv.y) * SIZE] as [number, number]
 
     const onPointerDown = (e: PointerEvent) => {
       setNdc(e)
       if (e.button === 2 || turningRef.current) {
-        turningDrag = true
-        turnStartX = e.clientX
-        turnStartRot = group.rotation.y
+        orbiting = true
+        orbitStartX = e.clientX
+        orbitStartY = e.clientY
+        orbitOriginX = targetRotY
+        orbitOriginY = targetRotX
         renderer.domElement.setPointerCapture(e.pointerId)
         return
       }
+      if (e.button !== 0) return
       const hit = hitVessel()
       if (!hit || !hit.uv) return
       painting = true
@@ -454,52 +563,68 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       renderer.domElement.setPointerCapture(e.pointerId)
     }
 
+    const paintEvent = (hit: { uv?: THREE.Vector2 } | null) => {
+      if (hit && hit.uv) {
+        if (painting) pushPoint(hit.uv)
+      }
+    }
+
     const onPointerMove = (e: PointerEvent) => {
-      setNdc(e)
-      if (turningDrag) {
-        group.rotation.y = turnStartRot + (e.clientX - turnStartX) * 0.012
+      if (orbiting) {
+        targetRotY = orbitOriginX + (e.clientX - orbitStartX) * 0.012
+        targetRotX = THREE.MathUtils.clamp(orbitOriginY + (e.clientY - orbitStartY) * 0.01, -Math.PI + 0.06, Math.PI - 0.06)
         return
       }
-      const hit = hitVessel()
-      if (hit && hit.uv) {
-        cursor.visible = true
-        cursorDot.visible = true
-        const n = hit.face?.normal
-          ? hit.face.normal.clone().transformDirection(vessel.matrixWorld)
-          : new THREE.Vector3(0, 0, 1)
-        cursor.position.copy(hit.point).addScaledVector(n, 0.0025)
-        cursorDot.position.copy(hit.point).addScaledVector(n, 0.003)
-        cursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)
-        const size = brushRef.current.size
-        cursor.scale.setScalar(THREE.MathUtils.clamp(0.6 + size * 0.09, 0.7, 2.2))
-        const c = brushRef.current.kind === 'gold' ? '#e6c37a' : glaze.pigment
-        ;(cursor.material as THREE.MeshBasicMaterial).color.set(c)
-        ;(cursorDot.material as THREE.MeshBasicMaterial).color.set(c)
-        if (painting) pushPoint(hit.uv)
-      } else {
-        cursor.visible = false
-        cursorDot.visible = false
+      const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e]
+      for (let i = 0; i < events.length; i++) {
+        const ev = events[i] as PointerEvent
+        setNdc(ev)
+        const hit = hitVessel()
+        if (i === events.length - 1) {
+          if (hit && hit.uv) {
+            cursor.visible = true
+            cursorDot.visible = true
+            const n = hit.face?.normal ? hit.face.normal.clone().transformDirection(vessel.matrixWorld) : new THREE.Vector3(0, 0, 1)
+            cursor.position.copy(hit.point).addScaledVector(n, 0.0025)
+            cursorDot.position.copy(hit.point).addScaledVector(n, 0.003)
+            cursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)
+            const size = brushRef.current.size
+            cursor.scale.setScalar(THREE.MathUtils.clamp(0.6 + size * 0.09, 0.7, 2.2))
+            const c = brushRef.current.kind === 'gold' ? '#e6c37a' : brushRef.current.kind === 'relief' ? '#b7c8e8' : glaze.pigment
+            ;(cursor.material as THREE.MeshBasicMaterial).color.set(c)
+            ;(cursorDot.material as THREE.MeshBasicMaterial).color.set(c)
+          } else {
+            cursor.visible = false
+            cursorDot.visible = false
+          }
+        }
+        paintEvent(hit)
       }
     }
 
     const onPointerUp = (e: PointerEvent) => {
       painting = false
-      turningDrag = false
+      orbiting = false
       activeStroke = null
       if (renderer.domElement.hasPointerCapture(e.pointerId)) renderer.domElement.releasePointerCapture(e.pointerId)
     }
 
     const onContext = (e: Event) => e.preventDefault()
+    const onResetView = () => {
+      targetRotX = 0
+      targetRotY = 0
+    }
+
+    const recomputeStrokes = () => {
+      strokeCount = commands.reduce((n, c) => n + (c.kind === 'stroke' ? 1 : 3), 0)
+      strokeCb.current(strokeCount)
+    }
 
     const api: DecorApi = {
       undo: () => {
         if (!commands.length) return
         commands.pop()
-        strokeCount = commands.reduce(
-          (n, c) => n + (c.kind === 'stroke' ? 1 : c.kind === 'stamp' ? 3 : 1),
-          0,
-        )
-        strokeCb.current(strokeCount)
+        recomputeStrokes()
         redrawAll()
       },
       clear: () => {
@@ -508,65 +633,145 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
         strokeCb.current(0)
         redrawAll()
       },
-      stamp: (kind) => {
-        commands.push({ kind: 'stamp', stamp: kind, v: lastV || 0.3, color: glaze.underglaze ? glaze.pigment : '#d8b264' })
-        strokeCount += 3
-        strokeCb.current(strokeCount)
+      stamp: (kind, v, scale, relief) => {
+        const vv = THREE.MathUtils.clamp(v, 0.06, 0.44)
+        const sc = THREE.MathUtils.clamp(scale, 0.55, 1.7)
+        // 移除与当前纹样高度带重叠的旧纹样，避免叠成一团
+        for (let i = commands.length - 1; i >= 0; i--) {
+          const c = commands[i]
+          if (c.kind === 'stamp' && Math.abs(c.v - vv) < 0.11 * Math.max(sc, c.scale) + 0.012) {
+            commands.splice(i, 1)
+          }
+        }
+        commands.push({
+          kind: 'stamp',
+          stamp: kind,
+          v: vv,
+          color: glaze.underglaze ? glaze.pigment : '#d8b264',
+          scale: sc,
+          relief,
+        })
+        recomputeStrokes()
         redrawAll()
       },
-      seal: () => {
-        commands.push({ kind: 'seal', x: 120, y: Math.max(80, (1 - (lastV || 0.3)) * SIZE + 80) })
-        strokeCount += 1
-        strokeCb.current(strokeCount)
-        redrawAll()
+      seal: (text) => setSeal(text),
+      view: (mode) => {
+        if (mode === 'front') {
+          targetRotX = 0
+          targetRotY = 0
+        } else {
+          // 把器底转向镜头（约 -90°），而不是整只倒扣，否则看不到底款
+          targetRotX = -1.35
+          targetRotY = 0
+        }
       },
-      capture: () => {
-        const wasVisible = cursor.visible
+      capture: (cw, ch) => {
+        const cVis = cursor.visible
+        const dVis = cursorDot.visible
         cursor.visible = false
         cursorDot.visible = false
-        renderer.render(scene, camera)
-        const src = renderer.domElement
-        const out = document.createElement('canvas')
-        out.width = 720
-        out.height = 540
-        const octx = out.getContext('2d')!
-        const sw = src.width
-        const sh = src.height
-        const target = 720 / 540
-        const sa = sw / sh
-        let sx = 0
-        let sy = 0
-        let cw = sw
-        let ch = sh
-        if (sa > target) {
-          cw = sh * target
-          sx = (sw - cw) / 2
-        } else {
-          ch = sw / target
-          sy = (sh - ch) / 2
+        if (colorDirty) {
+          texture.needsUpdate = true
+          colorDirty = false
         }
-        octx.drawImage(src, sx, sy, cw, ch, 0, 0, 720, 540)
-        cursor.visible = wasVisible
-        return out.toDataURL('image/jpeg', 0.9)
+        if (reliefDirty) {
+          reliefTex.needsUpdate = true
+          reliefDirty = false
+        }
+        const url = stage.capture(cw, ch, 0.94)
+        cursor.visible = cVis
+        cursorDot.visible = dVis
+        return url
       },
       export: () => {
+        // 分析外壁（画布下半区）的着色与配色
         const tmp = document.createElement('canvas')
         tmp.width = 256
         tmp.height = 256
         const tctx = tmp.getContext('2d')!
         tctx.drawImage(canvas, 0, 0, 256, 256)
         const data = tctx.getImageData(0, 0, 256, 256).data
-        const [br, bg, bb] = parseColor(glaze.base)
+        const rtmp = document.createElement('canvas')
+        rtmp.width = 256
+        rtmp.height = 256
+        const rtctx = rtmp.getContext('2d')!
+        rtctx.drawImage(reliefCanvas, 0, 0, 256, 256)
+        const rdata = rtctx.getImageData(0, 0, 256, 256).data
         let painted = 0
-        for (let i = 0; i < data.length; i += 4) {
-          const d = Math.abs(data[i] - br) + Math.abs(data[i + 1] - bg) + Math.abs(data[i + 2] - bb)
-          if (d > 60) painted++
+        let total = 0
+        let satSum = 0
+        let contrastSum = 0
+        let reliefCount = 0
+        const hueSet = new Set<number>()
+        const bands = [0, 0, 0, 0]
+        const leftBands = [0, 0, 0, 0]
+        const rightBands = [0, 0, 0, 0]
+        for (let y = 128; y < 256; y++) {
+          let bandHits = 0
+          const bandIndex = Math.floor((y - 128) / 32)
+          for (let x = 0; x < 256; x++) {
+            const i = (y * 256 + x) * 4
+            const d =
+              Math.abs(data[i] - baseData[i]) +
+              Math.abs(data[i + 1] - baseData[i + 1]) +
+              Math.abs(data[i + 2] - baseData[i + 2])
+            const rel = rdata[i]
+            if (rel > 64) reliefCount++
+            if (d > 56) {
+              painted++
+              const r = data[i] / 255
+              const g = data[i + 1] / 255
+              const b = data[i + 2] / 255
+              const c = hsl(r, g, b)
+              satSum += c.s
+              contrastSum += Math.min(1, d / 420)
+              if (c.s > 0.12) hueSet.add(Math.floor(c.h * 12) % 12)
+              bandHits++
+              if (x < 128) leftBands[bandIndex]++
+              else rightBands[bandIndex]++
+            }
+          }
+          total += 256
+          bands[bandIndex] += bandHits
         }
-        const coverage = Math.min(1, painted / (256 * 256 * 0.45))
+        const coverage = Math.min(1, painted / total)
+        const relief = Math.min(1, reliefCount / total)
+        const meanBand = (bands[0] + bands[1] + bands[2] + bands[3]) / 4
+        const bandVar = bands.reduce((a, b) => a + (b - meanBand) ** 2, 0) / 4
+        const vertical = meanBand < 1 ? 0 : Math.max(0, Math.min(1, 1 - Math.sqrt(bandVar) / (meanBand + 12)))
+        let horizontal = 0
+        let hBands = 0
+        for (let b = 0; b < 4; b++) {
+          const l = leftBands[b]
+          const r = rightBands[b]
+          if (l + r > 0) {
+            horizontal += 1 - Math.abs(l - r) / (l + r)
+            hBands++
+          }
+        }
+        horizontal = hBands ? horizontal / hBands : 0
+        // 均衡 = 左右对称 + 上下疏密；一条通体缠枝莲也能得到合理的均衡分
+        const balance = painted ? Math.max(0, Math.min(1, horizontal * 0.65 + vertical * 0.35)) : 0
+        const stampCount = commands.filter((c) => c.kind === 'stamp').length
+        const kinds = Array.from(new Set(commands.filter((c) => c.kind === 'stroke').map((c) => c.brush.kind)))
         return {
-          dataUrl: canvas.toDataURL('image/jpeg', 0.9),
+          dataUrl: canvas.toDataURL('image/jpeg', 0.92),
+          reliefDataUrl: reliefCanvas.toDataURL('image/jpeg', 0.86),
           strokes: strokeCount,
           coverage,
+          seal: sealText,
+          analysis: {
+            coverage,
+            strokes: strokeCount,
+            stampCount,
+            kinds,
+            seal: !!sealText,
+            relief,
+            balance,
+            hues: hueSet.size,
+            saturation: painted ? satSum / painted : 0,
+            contrast: painted ? contrastSum / painted : 0,
+          },
         }
       },
     }
@@ -578,10 +783,23 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     cvs.addEventListener('pointerup', onPointerUp)
     cvs.addEventListener('pointercancel', onPointerUp)
     cvs.addEventListener('contextmenu', onContext)
+    cvs.addEventListener('dblclick', onResetView)
 
     stage.addUpdate((dt, time) => {
+      if (colorDirty) {
+        texture.needsUpdate = true
+        colorDirty = false
+      }
+      if (reliefDirty) {
+        reliefTex.needsUpdate = true
+        reliefDirty = false
+      }
+      if (turningRef.current && !orbiting && !painting) targetRotY += dt * 0.22
+      pivot.rotation.x += (targetRotX - pivot.rotation.x) * Math.min(1, dt * 12)
+      pivot.rotation.y += (targetRotY - pivot.rotation.y) * Math.min(1, dt * 12)
+      base.visible = Math.abs(pivot.rotation.x) < 0.9
       dust.points.rotation.y = time * 0.012
-      rim.intensity = 3.2 * (0.92 + Math.sin(time * 1.4) * 0.05)
+      rim.intensity = 2.4 * (0.92 + Math.sin(time * 1.4) * 0.05)
       camera.position.y = 0.33 + Math.sin(time * 0.3) * 0.004
       void dt
     })
@@ -592,8 +810,10 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       cvs.removeEventListener('pointerup', onPointerUp)
       cvs.removeEventListener('pointercancel', onPointerUp)
       cvs.removeEventListener('contextmenu', onContext)
+      cvs.removeEventListener('dblclick', onResetView)
       stage.dispose()
       texture.dispose()
+      reliefTex.dispose()
     }
   }, [glazeId, points, height])
 

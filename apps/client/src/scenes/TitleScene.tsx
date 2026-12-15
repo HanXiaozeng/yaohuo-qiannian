@@ -100,7 +100,7 @@ export default function TitleScene() {
     key.position.set(0.95, 1.5, 0.95)
     key.target.position.set(0, 0.25, 0)
     key.castShadow = true
-    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.mapSize.set(stage.shadowSize, stage.shadowSize)
     key.shadow.bias = -0.0008
     scene.add(key, key.target)
 

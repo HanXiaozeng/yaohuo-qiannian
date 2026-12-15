@@ -8,6 +8,7 @@ import type { ClayId } from '../game/types.ts'
 interface Props {
   dug: Record<ClayId, number>
   onDig: (id: ClayId) => void
+  advanced?: boolean
 }
 
 interface Site {
@@ -21,13 +22,20 @@ interface Site {
   baseScale: number
 }
 
-const SITE_POS: Record<ClayId, [number, number, number]> = {
+const SITE_POS_BASE: Record<ClayId, [number, number, number]> = {
   kaolin: [-0.82, 0.02, 0.2],
   stone: [0.02, 0.02, -0.55],
   glaze: [0.86, 0.02, 0.2],
+  zijin: [0.02, 0.02, 0.62],
+}
+const SITE_POS_ADV: Record<ClayId, [number, number, number]> = {
+  kaolin: [-0.95, 0.02, 0.08],
+  stone: [0.95, 0.02, 0.08],
+  glaze: [0.0, 0.02, -0.72],
+  zijin: [0.0, 0.02, 0.66],
 }
 
-export default function ClayPitScene({ dug, onDig }: Props) {
+export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
   const ref = useRef<HTMLDivElement>(null)
   const digRef = useRef(onDig)
   digRef.current = onDig
@@ -94,7 +102,9 @@ export default function ClayPitScene({ dug, onDig }: Props) {
 
     // ---------- 三处矿土 ----------
     const sites: Site[] = []
-    ;(Object.keys(SITE_POS) as ClayId[]).forEach((id) => {
+    const SITE_POS = advanced ? SITE_POS_ADV : SITE_POS_BASE
+    const allIds = Object.keys(SITE_POS) as ClayId[]
+    ;(advanced ? allIds : allIds.filter((id) => id !== 'zijin')).forEach((id) => {
       const meta = clayMeta[id]
       const group = new THREE.Group()
       const pos = SITE_POS[id]
@@ -279,7 +289,7 @@ export default function ClayPitScene({ dug, onDig }: Props) {
     const sun = new THREE.DirectionalLight('#ffb173', 1.15)
     sun.position.set(-3.5, 3.2, 2.4)
     sun.castShadow = true
-    sun.shadow.mapSize.set(1024, 1024)
+    sun.shadow.mapSize.set(stage.shadowSize, stage.shadowSize)
     sun.shadow.camera.left = -3
     sun.shadow.camera.right = 3
     sun.shadow.camera.top = 3

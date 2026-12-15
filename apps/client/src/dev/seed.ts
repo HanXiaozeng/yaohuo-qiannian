@@ -62,8 +62,12 @@ function demoDecoration(): string {
 }
 
 export function applyDevSeed() {
-  const dev = new URLSearchParams(location.search).get('dev')
+  const params = new URLSearchParams(location.search)
+  const dev = params.get('dev')
   if (!dev) return
+  if (params.get('unlock')) useGame.setState({ sCount: 1 })
+  const currentName = useGame.getState().nickname || '试窑人'
+  if (useGame.getState().nickname !== currentName) useGame.getState().setNickname(currentName)
 
   const height = 32
   const spec = formSpecs.meiping
@@ -77,12 +81,14 @@ export function applyDevSeed() {
     points.push({ t, ro, ri })
   }
   const formResult: FormResult = evaluateForm(points, height, spec)
-  const clay = evaluateClay({ stone: 65, kaolin: 30, glaze: 5 }, { stone: 3, kaolin: 3, glaze: 3 })
+  const clay = evaluateClay({ stone: 65, kaolin: 30, glaze: 5, zijin: 0 }, { stone: 3, kaolin: 3, glaze: 3, zijin: 0 })
   const decoration = {
     dataUrl: demoDecoration(),
     strokes: 18,
     coverage: 0.32,
     score: 86,
+    seal: '试窑',
+    breakdown: { composition: 84, color: 88, brushwork: 82, balance: 90 },
   }
   const firing: FiringResult = {
     score: 88,
@@ -94,7 +100,21 @@ export function applyDevSeed() {
     tint: '#ffffff',
     roughness: 0.07,
     outcome: '青花发色明艳，釉面莹润如玉。',
+    defects: [{ type: 'crackle', label: '冰裂 · 釉面开片细密', severity: 0.2 }],
+    kiln: 'wood',
   }
+
+  const defect = params.get('defect')
+  const firingFinal: FiringResult =
+    defect === 'explode'
+      ? { ...firing, score: 35, grade: 'C', peak: 1385, outcome: '窑火过猛，器身炸裂，只剩一地碎片。', tint: '#efe4cf', roughness: 0.6, defects: [{ type: 'explode', label: '过火 · 窑内炸裂', severity: 0.9 }] }
+      : defect === 'sag'
+        ? { ...firing, score: 40, grade: 'C', peak: 1110, outcome: '火候不到，胎体发软，出窑时器身已经塌了。', tint: '#cdc7b8', roughness: 0.55, defects: [{ type: 'sag', label: '生烧 · 胎体发软塌陷', severity: 0.9 }] }
+        : defect === 'yellow'
+          ? { ...firing, score: 62, grade: 'C', reduction: 0.08, outcome: '氧化气氛过重，釉色泛黄发灰，少了那股明艳。', tint: '#c7b58e', roughness: 0.25, defects: [{ type: 'yellow', label: '还原不足 · 釉色泛黄发灰', severity: 0.7 }, { type: 'crackle', label: '冰裂 · 釉面开片细密', severity: 0.2 }] }
+          : defect === 'black'
+            ? { ...firing, score: 58, grade: 'C', reduction: 0.98, outcome: '还原过重，釉面吸烟发黑，像蒙了一层烟灰。', tint: '#6f6558', roughness: 0.32, defects: [{ type: 'black', label: '还原过重 · 釉面吸烟发黑', severity: 0.8 }] }
+            : firing
 
   const introSeen = { clay: true, wheel: true, decorate: true, kiln: true, reveal: true }
   const base = {
@@ -136,7 +156,7 @@ export function applyDevSeed() {
       formId: 'meiping',
       glazeId: 'qinghua',
       decoration,
-      firing,
+      firing: firingFinal,
     })
   } else if (dev === 'gallery') {
     useGame.setState({ ...base, stage: 'gallery' })

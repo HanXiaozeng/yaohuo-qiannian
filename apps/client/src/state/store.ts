@@ -8,10 +8,81 @@ import type {
   FormId,
   FormResult,
   GlazeId,
+  KilnId,
   Player,
+  Quality,
   ShellPoint,
   StageId,
 } from '../game/types.ts'
+
+interface ProfileData {
+  seen: Record<string, boolean>
+  guides: Record<string, boolean>
+  sCount: number
+}
+
+const guestName = 'guest'
+const profileKey = (name: string) => `yaohuo.profile.${name || guestName}`
+const qualityKey = 'yaohuo.quality'
+const guidesKey = 'yaohuo.guides'
+
+function readGuides(): Record<string, boolean> {
+  try {
+    return JSON.parse(localStorage.getItem(guidesKey) || '{}') as Record<string, boolean>
+  } catch {
+    return {}
+  }
+}
+function writeGuides(g: Record<string, boolean>) {
+  try {
+    localStorage.setItem(guidesKey, JSON.stringify(g))
+  } catch {
+    /* ignore */
+  }
+}
+
+function readProfile(name: string): ProfileData {
+  try {
+    const raw = localStorage.getItem(profileKey(name))
+    if (raw) {
+      const p = JSON.parse(raw) as Partial<ProfileData>
+      return { seen: p.seen ?? {}, guides: p.guides ?? {}, sCount: p.sCount ?? 0 }
+    }
+  } catch {
+    /* ignore */
+  }
+  return { seen: {}, guides: {}, sCount: 0 }
+}
+
+function writeProfile(name: string, data: ProfileData) {
+  try {
+    localStorage.setItem(profileKey(name), JSON.stringify(data))
+  } catch {
+    /* ignore */
+  }
+}
+
+function defaultQuality(): Quality {
+  try {
+    const saved = localStorage.getItem(qualityKey)
+    if (saved === 'high' || saved === 'balanced' || saved === 'performance') return saved
+  } catch {
+    /* ignore */
+  }
+  const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency || 4 : 4
+  const dpr = typeof window !== 'undefined' ? window.devicePixelRatio || 1 : 1
+  const q: Quality = cores >= 8 || dpr >= 2 ? 'high' : 'balanced'
+  try {
+    localStorage.setItem(qualityKey, q)
+  } catch {
+    /* ignore */
+  }
+  return q
+}
+
+export const storedName = (typeof localStorage !== 'undefined' && localStorage.getItem('yaohuo.nickname')) || ''
+const initialProfile = readProfile(storedName)
+const initialGuides = readGuides()
 
 interface RunState {
   stage: StageId
@@ -29,6 +100,10 @@ interface RunState {
   final: { score: number; grade: string; workId?: string } | null
   codexOpen: boolean
   introSeen: Record<string, boolean>
+  guidesSeen: Record<string, boolean>
+  sCount: number
+  quality: Quality
+  kilnId: KilnId
   muted: boolean
 }
 
@@ -48,19 +123,20 @@ interface RunActions {
   setFinal: (f: { score: number; grade: string }) => void
   openCodex: (v: boolean) => void
   markIntro: (k: string) => void
+  markGuide: (k: string) => void
+  setQuality: (q: Quality) => void
+  setKilnId: (k: KilnId) => void
   toggleMute: () => void
   resetRun: () => void
 }
-
-const storedName = (typeof localStorage !== 'undefined' && localStorage.getItem('yaohuo.nickname')) || ''
 
 const initialRun: RunState = {
   stage: 'title',
   player: null,
   nickname: storedName,
   clay: null,
-  clayMix: { stone: 65, kaolin: 30, glaze: 5 },
-  dug: { stone: 0, kaolin: 0, glaze: 0 },
+  clayMix: { stone: 65, kaolin: 30, glaze: 5, zijin: 0 },
+  dug: { stone: 0, kaolin: 0, glaze: 0, zijin: 0 },
   formId: 'meiping',
   vessel: null,
   formResult: null,
@@ -69,43 +145,86 @@ const initialRun: RunState = {
   firing: null,
   final: null,
   codexOpen: false,
-  introSeen: {},
+  introSeen: initialProfile.seen,
+  guidesSeen: initialGuides,
+  sCount: initialProfile.sCount,
+  quality: defaultQuality(),
+  kilnId: 'wood',
   muted: false,
 }
 
-export const useGame = create<RunState & RunActions>((set) => ({
-  ...initialRun,
-  go: (stage) => set({ stage }),
-  setNickname: (nickname) => {
-    localStorage.setItem('yaohuo.nickname', nickname)
-    set({ nickname })
-  },
-  setPlayer: (player) => set({ player }),
-  dig: (id) =>
-    set((s) => {
-      if (s.dug[id] >= 3) return s
-      return { dug: { ...s.dug, [id]: s.dug[id] + 1 } }
-    }),
-  setMix: (clayMix) => set({ clayMix }),
-  setClay: (clay) => set({ clay }),
-  setForm: (formId) => set({ formId }),
-  setVessel: (points, height) => set({ vessel: { points, height } }),
-  setFormResult: (formResult) => set({ formResult }),
-  setGlaze: (glazeId) => set({ glazeId }),
-  setDecoration: (decoration) => set({ decoration }),
-  setFiring: (firing) => set({ firing }),
-  setFinal: (final) => set({ final }),
-  openCodex: (codexOpen) => set({ codexOpen }),
-  markIntro: (k) => set((s) => ({ introSeen: { ...s.introSeen, [k]: true } })),
-  toggleMute: () => set((s) => ({ muted: !s.muted })),
-  resetRun: () =>
-    set({
-      ...initialRun,
-      nickname: storedName,
-      stage: 'clay',
-      introSeen: {},
-      dug: { stone: 0, kaolin: 0, glaze: 0 },
-      clayMix: { stone: 65, kaolin: 30, glaze: 5 },
-      player: useGame.getState().player,
-    }),
-}))
+export const useGame = create<RunState & RunActions>((set, get) => {
+  const persist = () => {
+    const s = get()
+    writeProfile(s.nickname, { seen: s.introSeen, guides: s.guidesSeen, sCount: s.sCount })
+  }
+  return {
+    ...initialRun,
+    go: (stage) => set({ stage }),
+    setNickname: (nickname) => {
+      localStorage.setItem('yaohuo.nickname', nickname)
+      const p = readProfile(nickname)
+      set({ nickname, introSeen: p.seen, sCount: p.sCount })
+    },
+    setPlayer: (player) => set({ player }),
+    dig: (id) =>
+      set((s) => {
+        if (s.dug[id] >= 3) return s
+        return { dug: { ...s.dug, [id]: s.dug[id] + 1 } }
+      }),
+    setMix: (clayMix) => set({ clayMix }),
+    setClay: (clay) => set({ clay }),
+    setForm: (formId) => set({ formId }),
+    setVessel: (points, height) => set({ vessel: { points, height } }),
+    setFormResult: (formResult) => set({ formResult }),
+    setGlaze: (glazeId) => set({ glazeId }),
+    setDecoration: (decoration) => set({ decoration }),
+    setFiring: (firing) => set({ firing }),
+    setFinal: (final) => {
+      set((s) => {
+        let sCount = s.sCount
+        if (final.grade === 'S' && s.final?.grade !== 'S') {
+          sCount += 1
+        }
+        if (sCount !== s.sCount) {
+          writeProfile(s.nickname, { seen: s.introSeen, guides: s.guidesSeen, sCount })
+        }
+        return { final, sCount }
+      })
+    },
+    openCodex: (codexOpen) => set({ codexOpen }),
+    markIntro: (k) => {
+      set((s) => ({ introSeen: { ...s.introSeen, [k]: true } }))
+      persist()
+    },
+    markGuide: (k) => {
+      set((s) => ({ guidesSeen: { ...s.guidesSeen, [k]: true } }))
+      writeGuides(get().guidesSeen)
+      persist()
+    },
+    setQuality: (quality) => {
+      try {
+        localStorage.setItem(qualityKey, quality)
+      } catch {
+        /* ignore */
+      }
+      set({ quality })
+    },
+    setKilnId: (kilnId) => set({ kilnId }),
+    toggleMute: () => set((s) => ({ muted: !s.muted })),
+    resetRun: () =>
+      set((s) => ({
+        ...initialRun,
+        nickname: s.nickname,
+        player: s.player,
+        introSeen: s.introSeen,
+        guidesSeen: s.guidesSeen,
+        sCount: s.sCount,
+        quality: s.quality,
+        kilnId: s.kilnId,
+        stage: 'clay',
+        dug: { stone: 0, kaolin: 0, glaze: 0, zijin: 0 },
+        clayMix: { stone: 65, kaolin: 30, glaze: 5, zijin: 0 },
+      }) as RunState),
+  }
+})

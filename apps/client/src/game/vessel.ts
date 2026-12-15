@@ -1,4 +1,4 @@
-import type { DecorationResult, FormResult, FormSpec, FiringResult, FiringSample, GlazeId, Grade, ShellPoint } from './types.ts'
+import type { DecorationResult, Defect, FormResult, FormSpec, FiringResult, FiringSample, GlazeId, Grade, KilnId, ShellPoint } from './types.ts'
 import { clamp } from './data.ts'
 
 /* ------------------------------------------------------------------ */
@@ -171,21 +171,37 @@ export function evaluateForm(pts: ShellPoint[], height: number, spec: FormSpec):
   return { score: Math.round(score), grade: gradeOf(score), stats, notes }
 }
 
-/** 全流程综合评分。烧成失败会压住整件器物的品级。 */
+/** 全流程综合评分。烧成失败与严重缺陷会压住整件器物的品级。 */
 export function finalScore(form: FormResult, clayScore: number, firing: FiringResult, decoration: DecorationResult) {
   const deco = decoration.score
-  let score = form.score * 0.35 + clayScore * 0.08 + firing.score * 0.4 + deco * 0.17
+  let score = form.score * 0.32 + clayScore * 0.07 + firing.score * 0.35 + deco * 0.26
   if (firing.score < 55) score = Math.min(score, 55)
   if (firing.score < 40) score = Math.min(score, 45)
   if (form.score < 45) score = Math.min(score, 60)
   if (deco < 40) score = Math.min(score, 65)
+  const defects = firing.defects ?? []
+  const worst = Math.max(0, ...defects.map((d) => d.severity))
+  if (worst >= 0.6) score = Math.min(score, 62)
+  if (defects.some((d) => d.type === 'explode' || d.type === 'sag')) score = Math.min(score, 50)
   return Math.round(clamp(score, 0, 100))
 }
 
+/** 系统化定级：S 需要全流程都优秀，且没有明显缺陷 */
+export function finalGrade(form: FormResult, clayScore: number, firing: FiringResult, decoration: DecorationResult, score: number): Grade {
+  let g = gradeOf(score)
+  const worst = Math.max(0, ...(firing.defects ?? []).map((d) => d.severity))
+  if (g === 'S') {
+    const ok = form.score >= 84 && firing.score >= 84 && decoration.score >= 82 && clayScore >= 58 && worst < 0.32
+    if (!ok) g = 'A'
+  }
+  if (g === 'A' && worst >= 0.6) g = 'B'
+  return g
+}
+
 export function gradeOf(score: number): Grade {
-  if (score >= 90) return 'S'
-  if (score >= 78) return 'A'
-  if (score >= 62) return 'B'
+  if (score >= 93) return 'S'
+  if (score >= 83) return 'A'
+  if (score >= 66) return 'B'
   return 'C'
 }
 
@@ -224,7 +240,12 @@ export function idealTempAt(minute: number): number {
   return sampleProfile(IDEAL_CURVE.map(([m, t]) => [m, t] as [number, number]), minute)
 }
 
-export function evaluateFiring(samples: FiringSample[], glaze: GlazeId, duration: number): FiringResult {
+export function evaluateFiring(
+  samples: FiringSample[],
+  glaze: GlazeId,
+  duration: number,
+  kiln?: KilnId,
+): FiringResult {
   const notes: string[] = []
   let peak = 0
   let peakMinute = 0
@@ -234,6 +255,7 @@ export function evaluateFiring(samples: FiringSample[], glaze: GlazeId, duration
   let devN = 0
   let reduceSum = 0
   let reduceN = 0
+  const sealed = samples.some((s) => (s.sealed ?? 0) > 0.5)
 
   for (const s of samples) {
     if (s.temp > peak) {
@@ -258,7 +280,8 @@ export function evaluateFiring(samples: FiringSample[], glaze: GlazeId, duration
 
   const meanDev = devN ? devSum / devN : 999
   const curveScore = clamp(100 - meanDev * 0.6, 0, 100)
-  const reduction = reduceN ? reduceSum / reduceN : 0
+  let reduction = reduceN ? reduceSum / reduceN : 0
+  if (kiln === 'electric') reduction = Math.min(reduction, 0.32)
 
   let peakScore = 100
   if (peak < 1200) peakScore = 20
@@ -274,35 +297,65 @@ export function evaluateFiring(samples: FiringSample[], glaze: GlazeId, duration
   }
 
   let idealReduction: [number, number] = [0.3, 0.8]
-  if (glaze === 'langyao') idealReduction = [0.62, 0.98]
+  if (glaze === 'langyao' || glaze === 'youlihong') idealReduction = [0.62, 0.96]
   if (glaze === 'jilan') idealReduction = [0.4, 0.9]
-  if (glaze === 'qingci' || glaze === 'yingqing') idealReduction = [0.25, 0.75]
+  if (glaze === 'qingci' || glaze === 'yingqing' || glaze === 'tianqing') idealReduction = [0.28, 0.78]
+  if (glaze === 'tianbai') idealReduction = [0.22, 0.7]
 
   let atmosphereScore = 100
   if (reduction < idealReduction[0]) {
     atmosphereScore = clamp(100 - (idealReduction[0] - reduction) * 220, 0, 100)
-    notes.push('还原气氛不足，釉色偏氧化，发色容易灰暗。')
+    notes.push('还原气氛不足，釉色偏氧化，发色容易灰暗发黄。')
   } else if (reduction > idealReduction[1]) {
     atmosphereScore = clamp(100 - (reduction - idealReduction[1]) * 180, 0, 100)
     notes.push('还原过重，釉面容易吸烟发黑。')
   }
 
   if (peak < 1200) notes.push('窑温不足，胎体没有烧结，敲之声哑——这是「生烧」。')
-  if (peak > 1360) notes.push('过火，釉面开始流淌，器形塌软。')
+  if (peak > 1360) notes.push('过火，釉面开始流淌，器身随时会炸裂。')
   if (peak >= 1270 && peak <= 1330) notes.push('火候正好，釉面熔融莹润。')
-  if (duration < 200) notes.push('冷却过快，器身可能出现惊裂。')
+  if (!sealed && samples.length && samples[samples.length - 1].temp > 1050) {
+    notes.push('没有封窑退火，降温太快，釉面容易惊裂。')
+  }
 
   let score = clamp(
     curveScore * 0.45 + peakScore * 0.25 + rampScore * 0.1 + atmosphereScore * 0.2,
     0,
     100,
   )
-  // 严重过火 / 生烧 / 几乎无还原，直接压到残器档
   if (peak > 1360 || peak < 1150) score = Math.min(score, 45)
   else if (peak < 1200) score = Math.min(score, 62)
   if (reduction < 0.12) score = Math.min(score, 55)
 
-  const { tint, roughness, outcome } = finishOf(glaze, peak, reduction, curveScore)
+  /* ------------------------- 缺陷判定 ------------------------- */
+  const defects: Defect[] = []
+  if (peak < 1160) {
+    defects.push({ type: 'sag', label: '生烧 · 胎体发软塌陷', severity: clamp((1240 - peak) / 110, 0.55, 1) })
+  } else if (peak < 1235) {
+    defects.push({ type: 'sag', label: '欠火 · 器身发软', severity: clamp((1245 - peak) / 120, 0.2, 0.6) })
+  }
+  if (peak > 1360) {
+    defects.push({ type: 'explode', label: '过火 · 窑内炸裂', severity: clamp((peak - 1340) / 70, 0.55, 1) })
+  } else if (peak > 1330) {
+    defects.push({ type: 'crack', label: '过火 · 釉面惊裂', severity: clamp((peak - 1330) / 50, 0.15, 0.85) })
+  }
+  if (reduction < idealReduction[0] - 0.04) {
+    defects.push({ type: 'yellow', label: '还原不足 · 釉色泛黄发灰', severity: clamp((idealReduction[0] - reduction) * 1.7, 0.12, 0.9) })
+  }
+  if (reduction > idealReduction[1] + 0.06) {
+    defects.push({ type: 'black', label: '还原过重 · 釉面吸烟发黑', severity: clamp((reduction - idealReduction[1] - 0.06) * 2.2, 0.12, 0.9) })
+  }
+  if (maxRamp > 8.0) {
+    defects.push({ type: 'crack', label: '升温过急 · 胎体惊裂', severity: clamp((maxRamp - 7.5) * 0.12, 0.2, 0.7) })
+  }
+  if (!sealed && samples.length && samples[samples.length - 1].temp > 1060) {
+    defects.push({ type: 'crackle', label: '冷却过急 · 釉面冰裂', severity: 0.36 })
+  } else if (peak >= 1290 && peak <= 1340 && reduction >= 0.35 && peak < 1360) {
+    defects.push({ type: 'crackle', label: '冰裂 · 釉面开片细密', severity: 0.2 })
+  }
+  if (peak > 1360 && peakMinute > 225) notes.push('高温拖得太久，釉面与胎体已经分离。')
+
+  const { tint, roughness, outcome } = finishOf(glaze, peak, reduction, curveScore, defects)
 
   return {
     score: Math.round(score),
@@ -314,24 +367,48 @@ export function evaluateFiring(samples: FiringSample[], glaze: GlazeId, duration
     tint,
     roughness,
     outcome,
+    defects,
+    kiln,
   }
 }
 
-function finishOf(glaze: GlazeId, peak: number, reduction: number, curve: number) {
-  const good = peak >= 1265 && peak <= 1335 && reduction >= 0.3 && reduction <= 0.9 && curve > 45
-  if (glaze === 'langyao') {
-    if (peak >= 1270 && reduction >= 0.55) return { tint: '#ffffff', roughness: 0.1, outcome: '铜红如初凝之血，釉面开片细密。' }
+function finishOf(
+  glaze: GlazeId,
+  peak: number,
+  reduction: number,
+  curve: number,
+  defects: Defect[],
+) {
+  const has = (t: string) => defects.some((d) => d.type === t)
+  if (has('explode')) return { tint: '#efe4cf', roughness: 0.6, outcome: '窑火过猛，器身炸裂，只剩一地碎片。' }
+  if (has('sag')) return { tint: '#cdc7b8', roughness: 0.55, outcome: '火候不到，胎体发软，出窑时器身已经塌了。' }
+  if (has('yellow')) return { tint: '#c7b58e', roughness: 0.25, outcome: '氧化气氛过重，釉色泛黄发灰，少了那股明艳。' }
+  if (has('black')) return { tint: '#6f6558', roughness: 0.32, outcome: '还原过重，釉面吸烟发黑，像蒙了一层烟灰。' }
+  if (has('crack')) return { tint: '#efe7d4', roughness: 0.45, outcome: '升温过急、火候过猛，釉面惊裂，器身微塌。' }
+  const good = peak >= 1265 && peak <= 1330 && curve > 45
+  const glazeName: Record<string, string> = {
+    qinghua: '青花发色明艳，釉面莹润如玉。',
+    qingci: '釉色如雨过天青，温润内敛。',
+    yingqing: '青白相映，光照见影。',
+    jilan: '蓝釉沉静如海，金彩熠熠。',
+    langyao: '铜红如初凝之血，釉面开片细密。',
+    youlihong: '釉里红发色纯正，红如宝石。',
+    tianqing: '天青釉色清雅，温润如玉。',
+    tianbai: '甜白釉面莹洁，白中泛甜。',
+  }
+  if (glaze === 'langyao' && !(peak >= 1270 && reduction >= 0.55)) {
     if (reduction < 0.35) return { tint: '#8a9a7d', roughness: 0.35, outcome: '还原不足，红色褪成了灰绿。' }
     return { tint: '#d8c9b8', roughness: 0.3, outcome: '火候未到，釉色沉闷。' }
   }
-  if (peak < 1200) return { tint: '#cdc7b8', roughness: 0.55, outcome: '生烧，胎釉结合疏松，色如土灰。' }
-  if (reduction < 0.22) return { tint: '#bdb8ab', roughness: 0.28, outcome: '氧化气氛过重，钴蓝发灰，少了那股明艳。' }
-  if (peak > 1360) return { tint: '#efe7d4', roughness: 0.45, outcome: '过火流釉，器身微塌，只得一件残器。' }
+  if (glaze === 'youlihong' && reduction < 0.5) {
+    return { tint: '#a9978a', roughness: 0.3, outcome: '还原不足，铜红发暗发褐。' }
+  }
   if (good) {
-    if (glaze === 'qinghua') return { tint: '#ffffff', roughness: 0.07, outcome: '青花发色明艳，釉面莹润如玉。' }
-    if (glaze === 'qingci') return { tint: '#ffffff', roughness: 0.09, outcome: '釉色如雨过天青，温润内敛。' }
-    if (glaze === 'yingqing') return { tint: '#ffffff', roughness: 0.08, outcome: '青白相映，光照见影。' }
-    return { tint: '#ffffff', roughness: 0.06, outcome: '蓝釉沉静如海，金彩熠熠。' }
+    return {
+      tint: '#ffffff',
+      roughness: 0.08,
+      outcome: has('crackle') ? `${glazeName[glaze]} 釉面开片细密，是火留下的冰裂纹。` : glazeName[glaze] ?? '釉色莹润，火候正好。',
+    }
   }
   return { tint: '#e3dccc', roughness: 0.22, outcome: '釉色尚可，只是火气略重，少了点温润。' }
 }

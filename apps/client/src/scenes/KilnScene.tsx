@@ -214,7 +214,7 @@ export default function KilnScene({ temp, lit, air, finished }: Props) {
     const moon = new THREE.DirectionalLight('#7f9cc9', 1.1)
     moon.position.set(-4, 6, 2)
     moon.castShadow = true
-    moon.shadow.mapSize.set(1024, 1024)
+    moon.shadow.mapSize.set(stage.shadowSize, stage.shadowSize)
     moon.shadow.camera.left = -4
     moon.shadow.camera.right = 4
     moon.shadow.camera.top = 4

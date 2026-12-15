@@ -1,6 +1,27 @@
 import * as THREE from 'three'
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js'
-import type { ShellPoint } from '../game/types.ts'
+import { EffectComposer } from 'three/examples/jsm/postprocessing/EffectComposer.js'
+import { RenderPass } from 'three/examples/jsm/postprocessing/RenderPass.js'
+import { UnrealBloomPass } from 'three/examples/jsm/postprocessing/UnrealBloomPass.js'
+import { OutputPass } from 'three/examples/jsm/postprocessing/OutputPass.js'
+import { ShaderPass } from 'three/examples/jsm/postprocessing/ShaderPass.js'
+import type { Quality, ShellPoint } from '../game/types.ts'
+
+export function getQuality(): Quality {
+  try {
+    const q = localStorage.getItem('yaohuo.quality')
+    if (q === 'high' || q === 'balanced' || q === 'performance') return q
+  } catch {
+    /* ignore */
+  }
+  return 'balanced'
+}
+
+const QUALITY = {
+  high: { ratio: 2.5, shadows: 2048, bloom: 0.12, msaa: 4 },
+  balanced: { ratio: 1.75, shadows: 1024, bloom: 0.08, msaa: 2 },
+  performance: { ratio: 1, shadows: 512, bloom: 0, msaa: 0 },
+} as const
 
 export interface StageHandle {
   scene: THREE.Scene
@@ -9,7 +30,12 @@ export interface StageHandle {
   container: HTMLElement
   width: number
   height: number
+  quality: Quality
+  shadowSize: number
+  composer: EffectComposer | null
   addUpdate: (fn: (dt: number, time: number) => void) => void
+  /** 以任意分辨率渲染一张 JPEG（用于清晰的花瓶照片） */
+  capture: (width: number, height: number, quality?: number) => string
   dispose: () => void
 }
 
@@ -25,11 +51,48 @@ export interface StageOptions {
   near?: number
   far?: number
   alpha?: boolean
+  quality?: Quality
+  post?: boolean
+}
+
+const GradeShader = {
+  uniforms: {
+    tDiffuse: { value: null as THREE.Texture | null },
+    contrast: { value: 1.06 },
+    saturation: { value: 1.07 },
+    vignette: { value: 0.22 },
+  },
+  vertexShader: /* glsl */ `
+    varying vec2 vUv;
+    void main() {
+      vUv = uv;
+      gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+    }
+  `,
+  fragmentShader: /* glsl */ `
+    uniform sampler2D tDiffuse;
+    uniform float contrast;
+    uniform float saturation;
+    uniform float vignette;
+    varying vec2 vUv;
+    void main() {
+      vec4 c = texture2D(tDiffuse, vUv);
+      vec3 col = c.rgb;
+      col = (col - 0.5) * contrast + 0.5;
+      float l = dot(col, vec3(0.2126, 0.7152, 0.0722));
+      col = mix(vec3(l), col, saturation);
+      float d = length(vUv - 0.5);
+      col *= mix(1.0, smoothstep(0.85, 0.28, d), vignette);
+      gl_FragColor = vec4(clamp(col, 0.0, 1.0), c.a);
+    }
+  `,
 }
 
 export function createStage(container: HTMLElement, opts: StageOptions = {}): StageHandle {
   const width = Math.max(1, container.clientWidth)
   const height = Math.max(1, container.clientHeight)
+  const quality = opts.quality ?? getQuality()
+  const q = QUALITY[quality]
 
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
@@ -37,7 +100,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     alpha: opts.alpha ?? false,
     stencil: false,
   })
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75))
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, q.ratio))
   renderer.setSize(width, height)
   renderer.outputColorSpace = THREE.SRGBColorSpace
   renderer.toneMapping = opts.toneMapping ?? THREE.ACESFilmicToneMapping
@@ -63,9 +126,28 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   const roomScene = new RoomEnvironment()
   const envRT = pmrem.fromScene(roomScene, 0.04)
   scene.environment = envRT.texture
-  scene.environmentIntensity = 0.55
+  scene.environmentIntensity = quality === 'high' ? 0.7 : 0.55
   roomScene.dispose()
   pmrem.dispose()
+
+  /* ---------------- 后期：泛光 / AO / 色彩 ---------------- */
+  let composer: EffectComposer | null = null
+  if (opts.post !== false && quality !== 'performance' && !opts.alpha) {
+    const pr = renderer.getPixelRatio()
+    const rt = new THREE.WebGLRenderTarget(Math.round(width * pr), Math.round(height * pr), {
+      type: THREE.HalfFloatType,
+      samples: q.msaa,
+    })
+    composer = new EffectComposer(renderer, rt)
+    composer.setPixelRatio(pr)
+    composer.addPass(new RenderPass(scene, camera))
+    if (q.bloom > 0) {
+      composer.addPass(new UnrealBloomPass(new THREE.Vector2(width, height), q.bloom, 0.45, 1.04))
+    }
+    composer.addPass(new OutputPass())
+    composer.addPass(new ShaderPass(GradeShader))
+    composer.setSize(width, height)
+  }
 
   const updates: Array<(dt: number, time: number) => void> = []
   const clock = new THREE.Clock()
@@ -74,6 +156,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   const time0 = performance.now()
 
   const baseFov = camera.fov
+  const baseAspect = width / height
   let targetFov = baseFov
   const onWheel = (e: WheelEvent) => {
     e.preventDefault()
@@ -87,6 +170,11 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     renderer.domElement.addEventListener('dblclick', onDoubleClick)
   }
 
+  const renderNow = () => {
+    if (composer) composer.render()
+    else renderer.render(scene, camera)
+  }
+
   const loop = () => {
     if (!alive) return
     const dt = Math.min(0.05, clock.getDelta())
@@ -96,7 +184,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       camera.updateProjectionMatrix()
     }
     for (const fn of updates) fn(dt, time)
-    renderer.render(scene, camera)
+    renderNow()
     raf = requestAnimationFrame(loop)
   }
   raf = requestAnimationFrame(loop)
@@ -105,10 +193,46 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     const w = Math.max(1, container.clientWidth)
     const h = Math.max(1, container.clientHeight)
     renderer.setSize(w, h)
+    if (composer) {
+      composer.setPixelRatio(renderer.getPixelRatio())
+      composer.setSize(w, h)
+    }
     camera.aspect = w / h
     camera.updateProjectionMatrix()
   })
   ro.observe(container)
+
+  const capture = (outW: number, outH: number, jpegQuality = 0.94) => {
+    const prevRatio = renderer.getPixelRatio()
+    const prevSize = renderer.getSize(new THREE.Vector2())
+    const prevAspect = camera.aspect
+    try {
+      renderer.setPixelRatio(1)
+      renderer.setSize(outW, outH, false)
+      if (composer) {
+        composer.setPixelRatio(1)
+        composer.setSize(outW, outH)
+      }
+      camera.aspect = outW / outH
+      camera.updateProjectionMatrix()
+      renderNow()
+      const out = document.createElement('canvas')
+      out.width = outW
+      out.height = outH
+      const ctx = out.getContext('2d')!
+      ctx.drawImage(renderer.domElement, 0, 0, outW, outH)
+      return out.toDataURL('image/jpeg', jpegQuality)
+    } finally {
+      renderer.setPixelRatio(prevRatio)
+      renderer.setSize(prevSize.x, prevSize.y, false)
+      if (composer) {
+        composer.setPixelRatio(prevRatio)
+        composer.setSize(prevSize.x, prevSize.y)
+      }
+      camera.aspect = prevAspect || baseAspect
+      camera.updateProjectionMatrix()
+    }
+  }
 
   const handle: StageHandle = {
     scene,
@@ -117,9 +241,13 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     container,
     width,
     height,
+    quality,
+    shadowSize: q.shadows,
+    composer,
     addUpdate(fn) {
       updates.push(fn)
     },
+    capture,
     dispose() {
       alive = false
       cancelAnimationFrame(raf)
@@ -127,6 +255,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       renderer.domElement.removeEventListener('wheel', onWheel)
       renderer.domElement.removeEventListener('dblclick', onDoubleClick)
       disposeScene(scene)
+      composer?.dispose?.()
       envRT.dispose()
       renderer.dispose()
       if (renderer.domElement.parentElement === container) container.removeChild(renderer.domElement)

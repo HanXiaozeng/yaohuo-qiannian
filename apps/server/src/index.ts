@@ -63,8 +63,8 @@ interface WorkBody {
   profile?: unknown
 }
 
-const glazeIds = new Set(['qinghua', 'qingci', 'langyao', 'yingqing', 'jilan'])
-const formIds = new Set(['meiping', 'yuhuchun', 'guan'])
+const glazeIds = new Set(['qinghua', 'qingci', 'langyao', 'yingqing', 'jilan', 'youlihong', 'tianqing', 'tianbai'])
+const formIds = new Set(['meiping', 'yuhuchun', 'guan', 'tianqiu', 'hulu', 'shangping'])
 const grades = new Set(['S', 'A', 'B', 'C'])
 
 app.post<{ Body: WorkBody }>('/api/works', async (req, reply) => {

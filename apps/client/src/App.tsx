@@ -9,16 +9,19 @@ import DecorateScreen from './screens/DecorateScreen.tsx'
 import KilnScreen from './screens/KilnScreen.tsx'
 import RevealScreen from './screens/RevealScreen.tsx'
 import GalleryScreen from './screens/GalleryScreen.tsx'
+import { useDraggableUI } from './ui/useDraggableUI.ts'
 
 export default function App() {
   const stage = useGame((s) => s.stage)
   const codexOpen = useGame((s) => s.codexOpen)
+  const quality = useGame((s) => s.quality)
+  useDraggableUI()
 
   return (
     <div className="app">
       {stage !== 'title' && stage !== 'story' && <TopBar />}
 
-      <main key={stage} className="screen-wrap">
+      <main key={`${stage}-${quality}`} className="screen-wrap">
         {stage === 'title' && <TitleScreen />}
         {stage === 'story' && <StoryScreen />}
         {stage === 'clay' && <ClayScreen />}

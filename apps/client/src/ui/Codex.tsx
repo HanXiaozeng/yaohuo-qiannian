@@ -1,19 +1,31 @@
-import { useEffect } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { codexEntries } from '../game/data.ts'
 import { useGame } from '../state/store.ts'
 
 export default function Codex() {
   const openCodex = useGame((s) => s.openCodex)
+  const [closing, setClosing] = useState(false)
+  const timer = useRef<number | null>(null)
+
+  const close = () => {
+    if (closing) return
+    setClosing(true)
+    timer.current = window.setTimeout(() => openCodex(false), 380)
+  }
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && openCodex(false)
+    const onKey = (e: KeyboardEvent) => e.key === 'Escape' && close()
     window.addEventListener('keydown', onKey)
-    return () => window.removeEventListener('keydown', onKey)
-  }, [openCodex])
+    return () => {
+      window.removeEventListener('keydown', onKey)
+      if (timer.current) window.clearTimeout(timer.current)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   return (
-    <div className="codex-layer">
-      <div className="codex-scrim" onClick={() => openCodex(false)} />
+    <div className={`codex-layer ${closing ? 'is-closing' : ''}`}>
+      <div className="codex-scrim" onClick={close} />
       <div className="codex">
         <header className="codex-head">
           <div>
@@ -21,7 +33,7 @@ export default function Codex() {
             <h2>瓷艺图鉴</h2>
             <p>土、坯、青、火、海——一件瓷器的五重身世。</p>
           </div>
-          <button className="close-btn" onClick={() => openCodex(false)} aria-label="关闭">
+          <button className="close-btn" onClick={close} aria-label="关闭">
             ✕
           </button>
         </header>

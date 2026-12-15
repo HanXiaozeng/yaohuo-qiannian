@@ -11,10 +11,20 @@ export type StageId =
   | 'gallery'
   | 'codex'
 
-export type FormId = 'meiping' | 'yuhuchun' | 'guan'
-export type GlazeId = 'qinghua' | 'qingci' | 'langyao' | 'yingqing' | 'jilan'
-export type ClayId = 'kaolin' | 'stone' | 'glaze'
+export type FormId = 'meiping' | 'yuhuchun' | 'guan' | 'tianqiu' | 'hulu' | 'shangping'
+export type GlazeId =
+  | 'qinghua'
+  | 'qingci'
+  | 'langyao'
+  | 'yingqing'
+  | 'jilan'
+  | 'youlihong'
+  | 'tianqing'
+  | 'tianbai'
+export type ClayId = 'kaolin' | 'stone' | 'glaze' | 'zijin'
+export type KilnId = 'wood' | 'gas' | 'electric'
 export type Grade = 'S' | 'A' | 'B' | 'C'
+export type Quality = 'high' | 'balanced' | 'performance'
 
 /** 旋转体剖面：t ∈ [0,1] 为归一化高度，ro/ri 为外/内半径（厘米） */
 export interface ShellPoint {
@@ -31,6 +41,8 @@ export interface FormSpec {
   profile: Array<[number, number]>
   brief: string
   hint: string
+  /** 需要 S 级解锁 */
+  advanced?: boolean
 }
 
 export interface Glaze {
@@ -39,14 +51,16 @@ export interface Glaze {
   pigment: string
   base: string
   note: string
-  /** 是否以钴料在釉下绘画 */
+  /** 是否以釉下彩绘画 */
   underglaze: boolean
+  advanced?: boolean
 }
 
 export interface ClayMix {
   kaolin: number
   stone: number
   glaze: number
+  zijin: number
 }
 
 export interface ClayResult {
@@ -82,6 +96,17 @@ export interface FiringSample {
   temp: number
   fuel: number
   air: number
+  /** 1 = 已封窑退火（自动缓冷） */
+  sealed?: number
+}
+
+export type DefectType = 'crackle' | 'yellow' | 'black' | 'sag' | 'explode' | 'crack' | 'cold' | 'rough'
+
+export interface Defect {
+  type: DefectType
+  label: string
+  /** 0..1，越大越严重 */
+  severity: number
 }
 
 export interface FiringResult {
@@ -94,6 +119,15 @@ export interface FiringResult {
   tint: string
   roughness: number
   outcome: string
+  defects: Defect[]
+  kiln?: KilnId
+}
+
+export interface DecoBreakdown {
+  composition: number
+  color: number
+  brushwork: number
+  balance: number
 }
 
 export interface DecorationResult {
@@ -101,6 +135,12 @@ export interface DecorationResult {
   strokes: number
   coverage: number
   score: number
+  /** 浮雕灰度图（可选） */
+  reliefDataUrl?: string
+  /** 底款文字 */
+  seal?: string
+  breakdown?: DecoBreakdown
+  notes?: string[]
 }
 
 export interface WorkRecord {

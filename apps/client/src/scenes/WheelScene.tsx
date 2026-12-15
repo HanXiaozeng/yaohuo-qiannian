@@ -223,7 +223,7 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     key.position.set(0.55, 1.25, 0.65)
     key.target.position.set(0, 0.15, 0)
     key.castShadow = true
-    key.shadow.mapSize.set(1024, 1024)
+    key.shadow.mapSize.set(stage.shadowSize, stage.shadowSize)
     key.shadow.bias = -0.0008
     scene.add(key, key.target)
 
@@ -423,11 +423,16 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     cvs.addEventListener('contextmenu', onContext)
     cvs.addEventListener('dblclick', onResetView)
 
+    let zoomTimer: number | null = null
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const next = THREE.MathUtils.clamp(zoomRef.current * (e.deltaY > 0 ? 0.92 : 1.08), 0.75, 2.4)
       zoomRef.current = next
-      zoomCb.current(next)
+      if (zoomTimer) return
+      zoomTimer = window.setTimeout(() => {
+        zoomTimer = null
+        zoomCb.current(zoomRef.current)
+      }, 80)
     }
     cvs.addEventListener('wheel', onWheel, { passive: false })
 
@@ -457,12 +462,12 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
       }
       if (any) pa.needsUpdate = true
 
-      camera.position.x = 0.12 + Math.sin(time * 0.18) * 0.01 + panX
-      camera.position.y = 0.36 + Math.sin(time * 0.27) * 0.005 + panY
+      camera.position.x = 0.12 + panX
+      camera.position.y = 0.36 + panY
       camera.lookAt(panX, 0.12 + panY, 0)
       const targetFov = 40 / zoomRef.current
       if (Math.abs(camera.fov - targetFov) > 0.01) {
-        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 10)
+        camera.fov += (targetFov - camera.fov) * Math.min(1, dt * 14)
         camera.updateProjectionMatrix()
       }
       dust.points.rotation.y = time * 0.015
@@ -481,6 +486,7 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
       cvs.removeEventListener('contextmenu', onContext)
       cvs.removeEventListener('dblclick', onResetView)
       cvs.removeEventListener('wheel', onWheel)
+      if (zoomTimer) window.clearTimeout(zoomTimer)
       stage.dispose()
     }
   }, [])

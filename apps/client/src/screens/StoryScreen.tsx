@@ -1,9 +1,21 @@
+import { useEffect } from 'react'
 import { useGame } from '../state/store.ts'
 import { prologue } from '../game/data.ts'
 import Dialogue from '../ui/Dialogue.tsx'
 
 export default function StoryScreen() {
   const go = useGame((s) => s.go)
+  const seen = useGame((s) => s.introSeen.story)
+  const markIntro = useGame((s) => s.markIntro)
+
+  useEffect(() => {
+    if (seen) go('clay')
+  }, [seen, go])
+
+  const finish = () => {
+    markIntro('story')
+    go('clay')
+  }
 
   return (
     <div className="story-screen">
@@ -28,11 +40,11 @@ export default function StoryScreen() {
         <span>—— 景德镇民谚</span>
       </div>
 
-      <button className="skip-btn" onClick={() => go('clay')}>
+      <button className="skip-btn" onClick={finish}>
         跳过序章 →
       </button>
 
-      <Dialogue lines={prologue} cta="取土" onDone={() => go('clay')} />
+      <Dialogue lines={prologue} cta="取土" onDone={finish} />
     </div>
   )
 }

@@ -70,6 +70,23 @@ export default function TitleScreen() {
           <button className="link-btn" onClick={() => st.go('gallery')}>
             窑口展馆
           </button>
+          <span className="dot">·</span>
+          <span className="s-note">S 级 {st.sCount} 件</span>
+        </div>
+
+        <div className="quality-row" aria-label="画质">
+          <span>画质</span>
+          {(['high', 'balanced', 'performance'] as const).map((q) => (
+            <button
+              key={q}
+              className={`quality-pill ${st.quality === q ? 'is-active' : ''}`}
+              onClick={() => st.setQuality(q)}
+              title={q === 'high' ? '更高分辨率、更多光影' : q === 'performance' ? '低配设备更流畅' : '默认'}
+            >
+              {q === 'high' ? '高清' : q === 'balanced' ? '均衡' : '性能'}
+            </button>
+          ))}
+          <span className="quality-tip">高清：高分辨率 + 泛光 + 高精度阴影</span>
         </div>
       </div>
 

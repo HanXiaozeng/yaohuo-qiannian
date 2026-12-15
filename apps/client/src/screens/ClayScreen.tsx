@@ -2,11 +2,10 @@ import { useEffect, useState } from 'react'
 import ClayPitScene from '../scenes/ClayPitScene.tsx'
 import StageIntro from '../ui/StageIntro.tsx'
 import Modal from '../ui/Modal.tsx'
-import { clayMeta, evaluateClay, stageStory, totalMix } from '../game/data.ts'
+import FirstGuide from '../ui/FirstGuide.tsx'
+import { ADVANCED_IDEAL_MIX, IDEAL_MIX, advancedClayIds, baseClayIds, clayMeta, evaluateClay, stageStory, totalMix } from '../game/data.ts'
 import { useGame } from '../state/store.ts'
 import type { ClayId, ClayMix } from '../game/types.ts'
-
-const ids: ClayId[] = ['stone', 'kaolin', 'glaze']
 
 export default function ClayScreen() {
   const dug = useGame((s) => s.dug)
@@ -15,13 +14,22 @@ export default function ClayScreen() {
   const dig = useGame((s) => s.dig)
   const setClay = useGame((s) => s.setClay)
   const go = useGame((s) => s.go)
+  const sCount = useGame((s) => s.sCount)
+  const unlocked = sCount > 0
+  const ids: ClayId[] = unlocked ? advancedClayIds : baseClayIds
+  const ideal = unlocked ? ADVANCED_IDEAL_MIX : IDEAL_MIX
+  const needTotal = unlocked ? 12 : 9
   const [open, setOpen] = useState(false)
   const [washing, setWashing] = useState(false)
   const [result, setResult] = useState<ReturnType<typeof evaluateClay> | null>(null)
+  const [closing, setClosing] = useState(false)
 
   const total = ids.reduce((a, id) => a + dug[id], 0)
 
-  useEffect(() => setMix({ stone: 65, kaolin: 30, glaze: 5 }), [setMix])
+  useEffect(() => {
+    setMix(unlocked ? { ...ADVANCED_IDEAL_MIX } : { ...IDEAL_MIX })
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [setMix, unlocked])
 
   const setPart = (id: ClayId, value: number) => {
     const v = Math.max(0, Math.min(100, Math.round(value)))
@@ -30,13 +38,34 @@ export default function ClayScreen() {
     const rest = 100 - v
     const next: ClayMix = { ...mix, [id]: v }
     if (sumOthers <= 0) {
-      next[others[0]] = Math.round(rest / 2)
-      next[others[1]] = rest - next[others[0]]
+      let left = rest
+      others.forEach((x, i) => {
+        const share = Math.floor(rest / others.length) + (i === 0 ? rest % others.length : 0)
+        next[x] = Math.max(0, share)
+        left -= share
+      })
+      void left
     } else {
-      next[others[0]] = Math.round((mix[others[0]] / sumOthers) * rest)
-      next[others[1]] = rest - next[others[0]]
+      let allocated = 0
+      others.forEach((x, i) => {
+        if (i === others.length - 1) next[x] = Math.max(0, rest - allocated)
+        else {
+          const share = Math.round((mix[x] / sumOthers) * rest)
+          next[x] = Math.max(0, share)
+          allocated += next[x]
+        }
+      })
     }
     setMix(next)
+  }
+
+  const closeMix = () => {
+    if (washing || closing) return
+    setClosing(true)
+    window.setTimeout(() => {
+      setOpen(false)
+      setClosing(false)
+    }, 340)
   }
 
   const wash = () => {
@@ -52,12 +81,12 @@ export default function ClayScreen() {
 
   return (
     <div className="stage-screen clay-screen">
-      <ClayPitScene dug={dug} onDig={dig} />
+      <ClayPitScene dug={dug} onDig={dig} advanced={unlocked} />
 
       <div className="stage-heading">
         <span className="kicker">第一道工序 · 取土</span>
         <h2>取土</h2>
-        <p>高岭取土，昌江淘洗。三筐土，定一件瓷的骨与肉。</p>
+        <p>高岭取土，昌江淘洗。三筐土，定一件瓷的骨与肉。{unlocked ? ' 进阶泥土「紫金土」已解锁。' : ''}</p>
       </div>
 
       <div className="clay-dock">
@@ -85,7 +114,7 @@ export default function ClayScreen() {
         </div>
         <div className="dock-action">
           <span className="dock-total">
-            <b>{total}</b> / 9 筐
+            <b>{total}</b> / {needTotal} 筐
           </span>
           <button
             className="primary-btn"
@@ -106,12 +135,12 @@ export default function ClayScreen() {
       </div>
 
       {open && (
-        <Modal onClose={() => !washing && setOpen(false)}>
+        <Modal onClose={closeMix} closing={closing}>
           {!result ? (
             <>
               <div className="modal-kicker">淘洗 · 二元配方</div>
               <h3 className="modal-title">配泥</h3>
-              <p className="mix-desc">瓷石定骨，高岭土定筋，釉果养釉。三样相合，才成一件瓷的胎。</p>
+              <p className="mix-desc">{unlocked ? '瓷石定骨，高岭土定筋，釉果养釉，紫金土添铁色。四样相合，才成一件瓷的胎。' : '瓷石定骨，高岭土定筋，釉果养釉。三样相合，才成一件瓷的胎。'}</p>
               {ids.map((id) => (
                 <label className="mix-row" key={id}>
                   <span className="mix-name">
@@ -125,7 +154,7 @@ export default function ClayScreen() {
                     value={mix[id]}
                     onChange={(e) => setPart(id, Number(e.target.value))}
                   />
-                  <span className="mix-ideal">{id === 'stone' ? '65' : id === 'kaolin' ? '30' : '5'}%</span>
+                  <span className="mix-ideal">{ideal[id]}%</span>
                 </label>
               ))}
               <div className="mix-note">
@@ -179,6 +208,16 @@ export default function ClayScreen() {
       <StageIntro id="clay" lines={stageStory.clay}>
         <span />
       </StageIntro>
+      <FirstGuide
+        id="clay"
+        title="取土 · 鼠键引导"
+        subtitle="一窑好瓷，从配好一捧泥开始。"
+        steps={[
+          { keys: ['左键点击土堆'], text: '点击场景里的矿脉，或点底部土筐右侧的「+」，每种土最多取三筐。' },
+          { keys: ['配比 · 淘洗'], text: '取够三筐后打开配比，拖滑杆调比例；配方越准，泥料纯度与评分越高。' },
+          { keys: ['滚轮'], text: '缩放场景；双击画布回正。面板右上角握把可拖动面板，位置会被记住。' },
+        ]}
+      />
     </div>
   )
 }

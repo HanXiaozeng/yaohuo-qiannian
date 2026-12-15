@@ -15,6 +15,7 @@ export default function TopBar() {
   const openCodex = useGame((s) => s.openCodex)
   const nickname = useGame((s) => s.nickname)
   const alive = useGame((s) => s.final)
+  const sCount = useGame((s) => s.sCount)
 
   const activeIndex = steps.findIndex((s) => s.id === stage)
 
@@ -49,6 +50,9 @@ export default function TopBar() {
         <button className="ghost-btn" onClick={() => go('gallery')}>
           展馆
         </button>
+        <span className="s-chip" title="S 级作品：解锁进阶泥料、釉色、器型与窑炉">
+          S × {sCount}
+        </span>
         <span className="player-chip" title="窑工名">
           {nickname || '无名窑工'}
         </span>

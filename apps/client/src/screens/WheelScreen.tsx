@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import WheelScene, { type WheelSnapshot, type WheelTool } from '../scenes/WheelScene.tsx'
 import StageIntro from '../ui/StageIntro.tsx'
 import Modal from '../ui/Modal.tsx'
+import FirstGuide from '../ui/FirstGuide.tsx'
 import FormCompare from '../ui/FormCompare.tsx'
 import { formList, formSpecs, stageStory } from '../game/data.ts'
 import { evaluateForm } from '../game/vessel.ts'
@@ -23,12 +24,15 @@ export default function WheelScreen() {
   const setVessel = useGame((s) => s.setVessel)
   const setFormResult = useGame((s) => s.setFormResult)
   const go = useGame((s) => s.go)
+  const sCount = useGame((s) => s.sCount)
+  const unlocked = sCount > 0
   const specimen = formSpecs[formId]
 
   const [tool, setTool] = useState<WheelTool>('raise')
   const [snap, setSnap] = useState<WheelSnapshot | null>(null)
   const [result, setResult] = useState<FormResult | null>(null)
   const [zoom, setZoom] = useState(1)
+  const [closing, setClosing] = useState(false)
   const apiRef = useRef<{ reset: () => void } | null>(null)
   const snapRef = useRef<WheelSnapshot | null>(null)
 
@@ -64,6 +68,15 @@ export default function WheelScreen() {
   const confirm = () => {
     if (!result) return
     go('decorate')
+  }
+
+  const closeResult = () => {
+    if (closing) return
+    setClosing(true)
+    window.setTimeout(() => {
+      setResult(null)
+      setClosing(false)
+    }, 360)
   }
 
   const stats = snap?.stats
@@ -109,15 +122,21 @@ export default function WheelScreen() {
 
       <aside className="panel wheel-side">
         <div className="form-tabs">
-          {formList.map((f) => (
-            <button
-              key={f.id}
-              className={`form-tab ${f.id === formId ? 'is-active' : ''}`}
-              onClick={() => setForm(f.id)}
-            >
-              {f.name}
-            </button>
-          ))}
+          {formList.map((f) => {
+            const locked = !!f.advanced && !unlocked
+            return (
+              <button
+                key={f.id}
+                className={`form-tab ${f.id === formId ? 'is-active' : ''} ${locked ? 'is-locked' : ''} ${f.advanced ? 'is-advanced' : ''}`}
+                disabled={locked}
+                onClick={() => setForm(f.id)}
+                title={locked ? '炼制出 S 级瓷器后解锁' : f.brief}
+              >
+                {f.name}
+                {locked && <i>S</i>}
+              </button>
+            )
+          })}
         </div>
         <div className="spec-brief">
           <strong>{specimen.name}</strong>
@@ -176,7 +195,7 @@ export default function WheelScreen() {
       </div>
 
       {result && (
-        <Modal onClose={() => setResult(null)}>
+        <Modal onClose={closeResult} closing={closing}>
           <div className="modal-kicker">坯体已成</div>
           <div className="result-head">
             <h3 className="modal-title">{specimen.name}</h3>
@@ -193,7 +212,7 @@ export default function WheelScreen() {
             {result.notes.length ? result.notes.map((n, i) => <p key={i}>{n}</p>) : <p>形制端正，可入窑。</p>}
           </div>
           <div className="modal-foot">
-            <button className="ghost-btn" onClick={() => setResult(null)}>
+            <button className="ghost-btn" onClick={closeResult}>
               再修一修
             </button>
             <button className="primary-btn" onClick={confirm}>
@@ -206,6 +225,18 @@ export default function WheelScreen() {
       <StageIntro id="wheel" lines={stageStory.wheel}>
         <span />
       </StageIntro>
+      <FirstGuide
+        id="wheel"
+        title="拉坯 · 鼠键引导"
+        subtitle="轮子转着，泥在手里长高。先看一遍，再上手。"
+        steps={[
+          { keys: ['1', '2', '3', '4'], text: '切换工具：提拉 / 塑形 / 开口 / 修整。也可以用左侧按钮。' },
+          { keys: ['左键拖动'], text: '提拉：按住上下拖；塑形、开口：在某高度左右拖；修整：按住抹平。' },
+          { keys: ['滚轮'], text: '缩放视角；面板底部有 − / 百分比 / + 按钮，点击百分比回到 100%。' },
+          { keys: ['右键拖动'], text: '平移画面；双击画布回正。' },
+          { keys: ['定形 · 看坯'], text: '先开口、修好器型，再定形。器型谱会显示红金虚线与你的坯的差距。' },
+        ]}
+      />
     </div>
   )
 }

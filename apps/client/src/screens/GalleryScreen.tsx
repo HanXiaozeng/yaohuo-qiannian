@@ -66,7 +66,6 @@ export default function GalleryScreen() {
     <div className="gallery-screen">
       <header className="gallery-head">
         <div>
-          <span className="kicker">窯口展館 · GALLERY</span>
           <h2>窑火留痕</h2>
           <p>每一件瓷器，都是土、火与人的一次合谋。</p>
         </div>
