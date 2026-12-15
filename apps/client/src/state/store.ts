@@ -12,6 +12,7 @@ import type {
   Player,
   Quality,
   ShellPoint,
+  Theme,
   StageId,
 } from '../game/types.ts'
 
@@ -24,6 +25,17 @@ interface ProfileData {
 const guestName = 'guest'
 const profileKey = (name: string) => `yaohuo.profile.${name || guestName}`
 const qualityKey = 'yaohuo.quality'
+const themeKey = 'yaohuo.theme'
+
+function readTheme(): Theme {
+  try {
+    const saved = localStorage.getItem(themeKey)
+    if (saved === 'light' || saved === 'dark') return saved
+  } catch {
+    /* ignore */
+  }
+  return 'dark'
+}
 const guidesKey = 'yaohuo.guides'
 
 function readGuides(): Record<string, boolean> {
@@ -83,6 +95,8 @@ function defaultQuality(): Quality {
 export const storedName = (typeof localStorage !== 'undefined' && localStorage.getItem('yaohuo.nickname')) || ''
 const initialProfile = readProfile(storedName)
 const initialGuides = readGuides()
+const initialTheme = readTheme()
+if (typeof document !== 'undefined') document.documentElement.dataset.theme = initialTheme
 
 interface RunState {
   stage: StageId
@@ -103,6 +117,7 @@ interface RunState {
   guidesSeen: Record<string, boolean>
   sCount: number
   quality: Quality
+  theme: Theme
   kilnId: KilnId
   muted: boolean
 }
@@ -125,6 +140,7 @@ interface RunActions {
   markIntro: (k: string) => void
   markGuide: (k: string) => void
   setQuality: (q: Quality) => void
+  setTheme: (t: Theme) => void
   setKilnId: (k: KilnId) => void
   toggleMute: () => void
   resetRun: () => void
@@ -149,6 +165,7 @@ const initialRun: RunState = {
   guidesSeen: initialGuides,
   sCount: initialProfile.sCount,
   quality: defaultQuality(),
+  theme: initialTheme,
   kilnId: 'wood',
   muted: false,
 }
@@ -215,6 +232,20 @@ export const useGame = create<RunState & RunActions>((set, get) => {
         /* ignore */
       }
     },
+    setTheme: (theme) => {
+      try {
+        localStorage.setItem(themeKey, theme)
+      } catch {
+        /* ignore */
+      }
+      document.documentElement.dataset.theme = theme
+      set({ theme })
+      try {
+        window.dispatchEvent(new CustomEvent('yaohuo:theme', { detail: theme }))
+      } catch {
+        /* ignore */
+      }
+    },
     setKilnId: (kilnId) => set({ kilnId }),
     toggleMute: () => set((s) => ({ muted: !s.muted })),
     resetRun: () =>
@@ -226,6 +257,7 @@ export const useGame = create<RunState & RunActions>((set, get) => {
         guidesSeen: s.guidesSeen,
         sCount: s.sCount,
         quality: s.quality,
+        theme: s.theme,
         kilnId: s.kilnId,
         stage: 'clay',
         dug: { stone: 0, kaolin: 0, glaze: 0, zijin: 0 },

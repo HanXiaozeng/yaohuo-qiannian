@@ -25,6 +25,7 @@ export type ClayId = 'kaolin' | 'stone' | 'glaze' | 'zijin'
 export type KilnId = 'wood' | 'gas' | 'electric'
 export type Grade = 'S' | 'A' | 'B' | 'C'
 export type Quality = 'high' | 'balanced' | 'performance'
+export type Theme = 'dark' | 'light'
 
 /** 旋转体剖面：t ∈ [0,1] 为归一化高度，ro/ri 为外/内半径（厘米） */
 export interface ShellPoint {

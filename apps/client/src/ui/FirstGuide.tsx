@@ -53,7 +53,7 @@ export default function FirstGuide({ id, title, subtitle, steps }: Props) {
         <button className="primary-btn guide-ok" onClick={close}>
           开始上手
         </button>
-        <span className="guide-hint">之后不再提示；右上角握把可拖动面板，面板位置会被记住</span>
+        <span className="guide-hint">之后不再提示；右上角握把可拖动面板，位置只在本次会话保留</span>
       </div>
     </div>
   )

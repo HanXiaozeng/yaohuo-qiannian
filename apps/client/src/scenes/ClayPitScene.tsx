@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { createStage, dustField } from '../three/stage.ts'
 import { clayTexture, earthTexture, glowTexture, textSprite, woodTexture } from '../three/textures.ts'
 import { clayMeta } from '../game/data.ts'
+import { onThemeChange } from '../three/theme.ts'
 import type { ClayId } from '../game/types.ts'
 
 interface Props {
@@ -58,9 +59,10 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
     const { scene, camera, renderer } = stage
 
     // ---------- 地形 ----------
+    const groundMap = earthTexture()
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(16, 16, 1, 1),
-      new THREE.MeshStandardMaterial({ map: earthTexture(), color: '#78653f', roughness: 1 }),
+      new THREE.MeshStandardMaterial({ map: groundMap, color: '#78653f', roughness: 1 }),
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
@@ -285,7 +287,8 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
     scene.add(smoke)
 
     // ---------- 光 ----------
-    scene.add(new THREE.HemisphereLight('#8fa4c8', '#4b3a24', 0.42))
+    const hemi = new THREE.HemisphereLight('#8fa4c8', '#4b3a24', 0.42)
+    scene.add(hemi)
     const sun = new THREE.DirectionalLight('#ffb173', 1.15)
     sun.position.set(-3.5, 3.2, 2.4)
     sun.castShadow = true
@@ -302,6 +305,37 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
 
     const dust = dustField(60, 2.2, 1.4, '#ffd9a6', 0.009)
     scene.add(dust.points)
+
+    // ---------- 明暗主题：取土场 ----------
+    const disposeTheme = onThemeChange((theme) => {
+      const light = theme === 'light'
+      if (scene.fog) {
+        scene.fog.color.set(light ? '#e4dcc9' : '#2c2117')
+        const fog = scene.fog as THREE.Fog
+        fog.near = light ? 4.2 : 3.6
+        fog.far = light ? 12.5 : 10
+      }
+      hemi.color.set(light ? '#fff4e3' : '#8fa4c8')
+      hemi.groundColor.set(light ? '#bfa67f' : '#4b3a24')
+      hemi.intensity = light ? 1.12 : 0.42
+      sun.color.set(light ? '#fff1d6' : '#ffb173')
+      sun.intensity = light ? 1.7 : 1.15
+      back.color.set(light ? '#c3ddff' : '#5b6f9a')
+      back.intensity = light ? 0.65 : 0.55
+      ;(ground.material as THREE.MeshStandardMaterial).color.set(light ? '#cdb68d' : '#78653f')
+      ;(ground.material as THREE.MeshStandardMaterial).map = light ? null : groundMap
+      ;(ground.material as THREE.MeshStandardMaterial).needsUpdate = true
+      hillMat.color.set(light ? '#8c8d75' : '#2c271e')
+      cliffMat.color.set(light ? '#d3c4a8' : '#8a7f6c')
+      woodMat.color.set(light ? '#b89168' : '#7a5c42')
+      basketMat.color.set(light ? '#c8a66a' : '#a8874f')
+      ;(kilnBody.material as THREE.MeshStandardMaterial).color.set(light ? '#b18b70' : '#3a2d24')
+      ;(kilnDome.material as THREE.MeshStandardMaterial).color.set(light ? '#a57f64' : '#332720')
+      ;(chimney.material as THREE.MeshStandardMaterial).color.set(light ? '#92735a' : '#2a211b')
+      ;(dust.points.material as THREE.PointsMaterial).color.set(light ? '#ffffff' : '#ffd9a6')
+      ;(smoke.material as THREE.PointsMaterial).opacity = light ? 0.35 : 0.5
+      stage.renderer.toneMappingExposure = light ? 0.93 : 0.98
+    })
 
     // ---------- 交互 ----------
     const ray = new THREE.Raycaster()
@@ -421,6 +455,7 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
     })
 
     return () => {
+      disposeTheme()
       cvs.removeEventListener('pointermove', onPointerMove)
       cvs.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointerup', onPointerUp)

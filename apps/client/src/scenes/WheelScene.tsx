@@ -4,6 +4,7 @@ import { createStage, dustField, vesselGeometry } from '../three/stage.ts'
 import { clayTexture, glowTexture, wheelTexture, woodTexture } from '../three/textures.ts'
 import { blankVessel, openVessel, raiseVessel, shapeVessel, smoothVessel, vesselStats } from '../game/vessel.ts'
 import type { FormStats, ShellPoint } from '../game/types.ts'
+import { onThemeChange } from '../three/theme.ts'
 
 export type WheelTool = 'raise' | 'shape' | 'open' | 'smooth'
 
@@ -235,7 +236,8 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     scene.add(cursorDot)
 
     /* ---------------- 光 ---------------- */
-    scene.add(new THREE.AmbientLight('#5c4a3a', 0.5))
+    const ambient = new THREE.AmbientLight('#5c4a3a', 0.5)
+    scene.add(ambient)
     const key = new THREE.SpotLight('#ffd3a0', 26, 4, 0.58, 0.9, 1.4)
     key.position.set(0.55, 1.25, 0.65)
     key.target.position.set(0, 0.15, 0)
@@ -254,6 +256,40 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
 
     const dust = dustField(50, 0.7, 0.9, '#ffd9a6', 0.005)
     scene.add(dust.points)
+
+    // ---------- 明暗主题：拉坯工坊 ----------
+    const disposeTheme = onThemeChange((theme) => {
+      const light = theme === 'light'
+      ;(scene.background as THREE.Color | null)?.set(light ? '#c9b99f' : '#0d0a08')
+      if (scene.fog) {
+        scene.fog.color.set(light ? '#c9b99f' : '#0d0a08')
+        const fog = scene.fog as THREE.Fog
+        fog.near = light ? 2.2 : 1.3
+        fog.far = light ? 6 : 3.6
+      }
+      ;(table.material as THREE.MeshStandardMaterial).color.set(light ? '#c39c6f' : '#7b5a40')
+      ;(wall.material as THREE.MeshStandardMaterial).color.set(light ? '#cdbda3' : '#191310')
+      woodSide.color.set(light ? '#a98258' : '#6d4c33')
+      wheelTop.color.set(light ? '#c5a476' : '#8a6749')
+      ;(pedestal.material as THREE.MeshStandardMaterial).color.set(light ? '#ad9679' : '#231812')
+      ;(bowl.material as THREE.MeshStandardMaterial).color.set(light ? '#7f918a' : '#3d4a48')
+      ;(water.material as THREE.MeshStandardMaterial).color.set(light ? '#7fa6a0' : '#4b6663')
+      ;(sponge.material as THREE.MeshStandardMaterial).color.set(light ? '#c9b38a' : '#b9a173')
+      ;(toolHandle.material as THREE.MeshStandardMaterial).color.set(light ? '#b28c61' : '#8a6a4a')
+      ;(glow.material as THREE.SpriteMaterial).opacity = light ? 0.14 : 0.5
+      lamp.intensity = light ? 1.2 : 2.6
+      ambient.color.set(light ? '#fff2dd' : '#5c4a3a')
+      ambient.intensity = light ? 0.62 : 0.5
+      key.color.set(light ? '#fff4e2' : '#ffd3a0')
+      key.intensity = light ? 15 : 26
+      rim.color.set(light ? '#c3ddff' : '#8fb3d9')
+      rim.intensity = light ? 1.8 : 4.5
+      lampGlow.color.set(light ? '#ffc58a' : '#ff9b52')
+      lampGlow.intensity = light ? 0.7 : 3
+      ;(dust.points.material as THREE.PointsMaterial).color.set(light ? '#ffffff' : '#ffd9a6')
+      ;(dust.points.material as THREE.PointsMaterial).opacity = light ? 0.32 : 0.5
+      stage.renderer.toneMappingExposure = light ? 0.9 : 0.98
+    })
 
     /* ---------------- 交互 ---------------- */
     const ray = new THREE.Raycaster()
@@ -499,6 +535,7 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     sync()
 
     return () => {
+      disposeTheme()
       cvs.removeEventListener('pointerdown', onPointerDown)
       cvs.removeEventListener('pointermove', onPointerMove)
       cvs.removeEventListener('pointerup', onPointerUp)

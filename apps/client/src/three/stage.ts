@@ -310,6 +310,7 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
     renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, nq.ratio))
     scene.environmentIntensity = next === 'high' ? 0.7 : 0.55
     applyShadowSize(nq.shadows)
+    renderer.shadowMap.needsUpdate = true
     if (opts.post === false || opts.alpha || next === 'performance') {
       composer?.dispose?.()
       composer = null

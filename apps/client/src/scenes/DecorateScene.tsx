@@ -4,6 +4,7 @@ import { createStage, dustField, vesselGeometry } from '../three/stage.ts'
 import { glowTexture, woodTexture } from '../three/textures.ts'
 import { createSealDecal } from '../three/seal.ts'
 import { glazes } from '../game/data.ts'
+import { onThemeChange } from '../three/theme.ts'
 import type { GlazeId, ShellPoint } from '../game/types.ts'
 
 export type BrushKind = 'line' | 'wash' | 'dot' | 'gold' | 'relief'
@@ -110,12 +111,25 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     table.receiveShadow = true
     scene.add(table)
 
-    const screen = new THREE.Mesh(
-      new THREE.PlaneGeometry(2.4, 1.8),
-      new THREE.MeshStandardMaterial({ color: '#1b1511', roughness: 1 }),
-    )
+    const screenDarkMat = new THREE.MeshStandardMaterial({ color: '#1b1511', roughness: 1 })
+    const screen = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.8), screenDarkMat)
     screen.position.set(0, 0.5, -1.15)
     scene.add(screen)
+
+    // 浅色主题的绘瓷背景：一张不受灯光影响的天光米色幕布，避免白瓷被照得失去轮廓
+    const backdropCanvas = document.createElement('canvas')
+    backdropCanvas.width = 512
+    backdropCanvas.height = 512
+    const bctx = backdropCanvas.getContext('2d')!
+    const bgGrad = bctx.createRadialGradient(256, 190, 40, 256, 256, 430)
+    bgGrad.addColorStop(0, '#efe0c5')
+    bgGrad.addColorStop(0.55, '#dbcbb0')
+    bgGrad.addColorStop(1, '#bfae93')
+    bctx.fillStyle = bgGrad
+    bctx.fillRect(0, 0, 512, 512)
+    const backdropTex = new THREE.CanvasTexture(backdropCanvas)
+    backdropTex.colorSpace = THREE.SRGBColorSpace
+    const lightScreenMat = new THREE.MeshBasicMaterial({ map: backdropTex })
 
     /* ---------------- 旋转台 ---------------- */
     const base = new THREE.Mesh(
@@ -131,23 +145,28 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     scene.add(pivot)
 
     /* ---------------- 瓶身 ---------------- */
-    const geo = vesselGeometry(points, height, 128)
+    const geo = vesselGeometry(points, height, 96)
     const canvas = document.createElement('canvas')
     canvas.width = SIZE
     canvas.height = SIZE
-    const ctx = canvas.getContext('2d')!
+    const ctx = canvas.getContext('2d', { alpha: false })!
     const texture = new THREE.CanvasTexture(canvas)
     texture.colorSpace = THREE.SRGBColorSpace
-    texture.anisotropy = 8
+    // 绘瓷时每帧都会上传贴图：关闭 mipmap 可以省掉一次 1024² 的 mipmap 生成
+    texture.generateMipmaps = false
+    texture.minFilter = THREE.LinearFilter
+    texture.anisotropy = 1
 
     const reliefCanvas = document.createElement('canvas')
     reliefCanvas.width = SIZE
     reliefCanvas.height = SIZE
-    const rctx = reliefCanvas.getContext('2d')!
+    const rctx = reliefCanvas.getContext('2d', { alpha: false })!
     rctx.fillStyle = '#000'
     rctx.fillRect(0, 0, SIZE, SIZE)
     const reliefTex = new THREE.CanvasTexture(reliefCanvas)
-    reliefTex.anisotropy = 4
+    reliefTex.generateMipmaps = false
+    reliefTex.minFilter = THREE.LinearFilter
+    reliefTex.anisotropy = 1
 
     const mat = new THREE.MeshPhysicalMaterial({
       map: texture,
@@ -165,6 +184,15 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     vessel.receiveShadow = true
     vessel.position.y = -height * 0.005
     pivot.add(vessel)
+
+    // 低面数拾取代理：笔触只对 32 段旋转体做射线检测，避免每帧对 9 千+三角形求交
+    const proxyGeo = vesselGeometry(points, height, 32)
+    const proxy = new THREE.Mesh(
+      proxyGeo,
+      new THREE.MeshBasicMaterial({ visible: false, side: THREE.DoubleSide }),
+    )
+    proxy.position.y = -height * 0.005
+    pivot.add(proxy)
 
     // 底部印章
     let sealText = ''
@@ -432,7 +460,8 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     scene.add(water)
 
     /* ---------------- 光 ---------------- */
-    scene.add(new THREE.AmbientLight('#5b4a3a', 0.3))
+    const ambient = new THREE.AmbientLight('#5b4a3a', 0.3)
+    scene.add(ambient)
     const key = new THREE.SpotLight('#ffe0b8', 22, 4, 0.6, 0.9, 1.35)
     key.position.set(0.6, 1.2, 0.75)
     key.target.position.set(0, 0.16, 0)
@@ -448,6 +477,38 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     scene.add(fill)
     const dust = dustField(40, 0.6, 0.8, '#f4dcb2', 0.005)
     scene.add(dust.points)
+
+    // ---------- 明暗主题：绘瓷工作台 ----------
+    let rimBase = 2.6
+    const disposeTheme = onThemeChange((theme) => {
+      const light = theme === 'light'
+      ;(scene.background as THREE.Color | null)?.set(light ? '#bfae92' : '#0c0908')
+      if (scene.fog) {
+        scene.fog.color.set(light ? '#bfae92' : '#0c0908')
+        const fog = scene.fog as THREE.Fog
+        fog.near = light ? 2.0 : 1.4
+        fog.far = light ? 5.5 : 4
+      }
+      screenDarkMat.color.set('#1b1511')
+      ;(screen as THREE.Mesh).material = light ? lightScreenMat : screenDarkMat
+      ;(table.material as THREE.MeshStandardMaterial).color.set(light ? '#9d794e' : '#6f5138')
+      ;(base.material as THREE.MeshStandardMaterial).color.set(light ? '#917b5f' : '#20150f')
+      ;(brushPot.material as THREE.MeshStandardMaterial).color.set(light ? '#82968c' : '#2f4a48')
+      ;(dish.material as THREE.MeshStandardMaterial).color.set(light ? '#fffaf0' : '#d9d2c2')
+      ;(water.material as THREE.MeshStandardMaterial).color.set(light ? '#7e9a98' : '#3f5050')
+      ambient.color.set(light ? '#fff2dd' : '#5b4a3a')
+      ambient.intensity = light ? 0.38 : 0.3
+      key.color.set(light ? '#fff4e2' : '#ffe0b8')
+      key.intensity = light ? 16 : 22
+      rim.color.set(light ? '#ffb077' : '#ff8f4a')
+      rimBase = light ? 1.2 : 2.6
+      fill.color.set(light ? '#cfe4ff' : '#93b4d6')
+      fill.intensity = light ? 1.5 : 1.2
+      ;(dust.points.material as THREE.PointsMaterial).color.set(light ? '#ffffff' : '#f4dcb2')
+      ;(dust.points.material as THREE.PointsMaterial).opacity = light ? 0.32 : 0.5
+      mat.color.set(light ? '#e8e1d5' : '#ffffff')
+      stage.renderer.toneMappingExposure = light ? 0.85 : 0.88
+    })
 
     /* ---------------- 绘制 ---------------- */
     const ray = new THREE.Raycaster()
@@ -483,7 +544,7 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
 
     const hitVessel = () => {
       ray.setFromCamera(ndc, camera)
-      const hits = ray.intersectObject(vessel, false)
+      const hits = ray.intersectObject(proxy, false)
       return hits[0] ?? null
     }
 
@@ -563,46 +624,62 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
       renderer.domElement.setPointerCapture(e.pointerId)
     }
 
-    const paintEvent = (hit: { uv?: THREE.Vector2 } | null) => {
+    let pendingMove: PointerEvent | null = null
+    let moveFrame = 0
+    const hitNormal = new THREE.Vector3()
+    const zAxis = new THREE.Vector3(0, 0, 1)
+
+    const processMove = (e: PointerEvent) => {
+      setNdc(e)
+      const hit = hitVessel()
       if (hit && hit.uv) {
+        cursor.visible = true
+        cursorDot.visible = true
+        if (hit.face?.normal) hitNormal.copy(hit.face.normal).transformDirection(proxy.matrixWorld)
+        else hitNormal.set(0, 0, 1)
+        cursor.position.copy(hit.point).addScaledVector(hitNormal, 0.0025)
+        cursorDot.position.copy(hit.point).addScaledVector(hitNormal, 0.003)
+        cursor.quaternion.setFromUnitVectors(zAxis, hitNormal)
+        const size = brushRef.current.size
+        cursor.scale.setScalar(THREE.MathUtils.clamp(0.6 + size * 0.09, 0.7, 2.2))
+        const c = brushRef.current.kind === 'gold' ? '#e6c37a' : brushRef.current.kind === 'relief' ? '#b7c8e8' : glaze.pigment
+        ;(cursor.material as THREE.MeshBasicMaterial).color.set(c)
+        ;(cursorDot.material as THREE.MeshBasicMaterial).color.set(c)
         if (painting) pushPoint(hit.uv)
+      } else {
+        cursor.visible = false
+        cursorDot.visible = false
       }
     }
 
+    // 每帧最多处理一次指针移动：拾取用 32 段代理，笔迹只在同一帧内合并上传
     const onPointerMove = (e: PointerEvent) => {
       if (orbiting) {
         targetRotY = orbitOriginX + (e.clientX - orbitStartX) * 0.012
         targetRotX = THREE.MathUtils.clamp(orbitOriginY + (e.clientY - orbitStartY) * 0.01, -Math.PI + 0.06, Math.PI - 0.06)
         return
       }
-      const events = typeof e.getCoalescedEvents === 'function' ? e.getCoalescedEvents() : [e]
-      for (let i = 0; i < events.length; i++) {
-        const ev = events[i] as PointerEvent
-        setNdc(ev)
-        const hit = hitVessel()
-        if (i === events.length - 1) {
-          if (hit && hit.uv) {
-            cursor.visible = true
-            cursorDot.visible = true
-            const n = hit.face?.normal ? hit.face.normal.clone().transformDirection(vessel.matrixWorld) : new THREE.Vector3(0, 0, 1)
-            cursor.position.copy(hit.point).addScaledVector(n, 0.0025)
-            cursorDot.position.copy(hit.point).addScaledVector(n, 0.003)
-            cursor.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), n)
-            const size = brushRef.current.size
-            cursor.scale.setScalar(THREE.MathUtils.clamp(0.6 + size * 0.09, 0.7, 2.2))
-            const c = brushRef.current.kind === 'gold' ? '#e6c37a' : brushRef.current.kind === 'relief' ? '#b7c8e8' : glaze.pigment
-            ;(cursor.material as THREE.MeshBasicMaterial).color.set(c)
-            ;(cursorDot.material as THREE.MeshBasicMaterial).color.set(c)
-          } else {
-            cursor.visible = false
-            cursorDot.visible = false
-          }
-        }
-        paintEvent(hit)
+      pendingMove = e
+      if (!moveFrame) {
+        moveFrame = requestAnimationFrame(() => {
+          moveFrame = 0
+          const ev = pendingMove
+          pendingMove = null
+          if (ev) processMove(ev)
+        })
       }
     }
 
     const onPointerUp = (e: PointerEvent) => {
+      if (moveFrame) {
+        cancelAnimationFrame(moveFrame)
+        moveFrame = 0
+        if (pendingMove) {
+          const ev = pendingMove
+          pendingMove = null
+          processMove(ev)
+        }
+      }
       painting = false
       orbiting = false
       activeStroke = null
@@ -785,6 +862,10 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     cvs.addEventListener('contextmenu', onContext)
     cvs.addEventListener('dblclick', onResetView)
 
+    // 绘瓷台本身是静止的：只有转瓶时才重新渲染阴影贴图
+    renderer.shadowMap.autoUpdate = false
+    renderer.shadowMap.needsUpdate = true
+
     stage.addUpdate((dt, time) => {
       if (colorDirty) {
         texture.needsUpdate = true
@@ -795,16 +876,25 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
         reliefDirty = false
       }
       if (turningRef.current && !orbiting && !painting) targetRotY += dt * 0.22
+      const rotDelta =
+        Math.abs(targetRotX - pivot.rotation.x) + Math.abs(targetRotY - pivot.rotation.y)
       pivot.rotation.x += (targetRotX - pivot.rotation.x) * Math.min(1, dt * 12)
       pivot.rotation.y += (targetRotY - pivot.rotation.y) * Math.min(1, dt * 12)
+      if (rotDelta > 0.002 || turningRef.current) renderer.shadowMap.needsUpdate = true
       base.visible = Math.abs(pivot.rotation.x) < 0.9
       dust.points.rotation.y = time * 0.012
-      rim.intensity = 2.4 * (0.92 + Math.sin(time * 1.4) * 0.05)
+      rim.intensity = rimBase * (0.92 + Math.sin(time * 1.4) * 0.05)
       camera.position.y = 0.33 + Math.sin(time * 0.3) * 0.004
       void dt
     })
 
     return () => {
+      if (moveFrame) cancelAnimationFrame(moveFrame)
+      disposeTheme()
+      if ((screen as THREE.Mesh).material !== lightScreenMat) {
+        lightScreenMat.dispose()
+        backdropTex.dispose()
+      }
       cvs.removeEventListener('pointerdown', onPointerDown)
       cvs.removeEventListener('pointermove', onPointerMove)
       cvs.removeEventListener('pointerup', onPointerUp)

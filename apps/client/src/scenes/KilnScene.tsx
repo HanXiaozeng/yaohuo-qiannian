@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react'
 import * as THREE from 'three'
 import { createStage, dustField } from '../three/stage.ts'
 import { brickTexture, earthTexture, glowTexture, textSprite, woodTexture } from '../three/textures.ts'
+import { onThemeChange } from '../three/theme.ts'
 
 interface Props {
   temp: number
@@ -29,9 +30,10 @@ export default function KilnScene({ temp, lit, air, finished }: Props) {
     })
     const { scene, camera } = stage
 
+    const groundMap = earthTexture()
     const ground = new THREE.Mesh(
       new THREE.PlaneGeometry(24, 24),
-      new THREE.MeshStandardMaterial({ map: earthTexture(), color: '#4c4230', roughness: 1 }),
+      new THREE.MeshStandardMaterial({ map: groundMap, color: '#4c4230', roughness: 1 }),
     )
     ground.rotation.x = -Math.PI / 2
     ground.receiveShadow = true
@@ -210,7 +212,8 @@ export default function KilnScene({ temp, lit, air, finished }: Props) {
     let sparkCursor = 0
 
     // 环境光与月光
-    scene.add(new THREE.HemisphereLight('#3a4a66', '#241a12', 0.55))
+    const hemi = new THREE.HemisphereLight('#3a4a66', '#241a12', 0.55)
+    scene.add(hemi)
     const moon = new THREE.DirectionalLight('#7f9cc9', 1.1)
     moon.position.set(-4, 6, 2)
     moon.castShadow = true
@@ -223,6 +226,33 @@ export default function KilnScene({ temp, lit, air, finished }: Props) {
 
     const dust = dustField(40, 2.5, 2, '#ffd9a6', 0.008)
     scene.add(dust.points)
+
+    // ---------- 明暗主题：窑棚 ----------
+    const disposeTheme = onThemeChange((theme) => {
+      const light = theme === 'light'
+      ;(scene.background as THREE.Color | null)?.set(light ? '#cfe5f1' : '#0a0807')
+      if (scene.fog) {
+        scene.fog.color.set(light ? '#dfe4df' : '#0a0807')
+        const fog = scene.fog as THREE.Fog
+        fog.near = light ? 9 : 7
+        fog.far = light ? 24 : 18
+      }
+      ;(ground.material as THREE.MeshStandardMaterial).color.set(light ? '#cdb892' : '#4c4230')
+      ;(ground.material as THREE.MeshStandardMaterial).map = light ? null : groundMap
+      ;(ground.material as THREE.MeshStandardMaterial).needsUpdate = true
+      wood.color.set(light ? '#b78f66' : '#5a4230')
+      ;(roof.material as THREE.MeshStandardMaterial).color.set(light ? '#8a7965' : '#221a14')
+      kilnMat.color.set(light ? '#dcc1a2' : '#8a7466')
+      hemi.color.set(light ? '#fff5e6' : '#3a4a66')
+      hemi.groundColor.set(light ? '#b09570' : '#241a12')
+      hemi.intensity = light ? 1.1 : 0.55
+      moon.color.set(light ? '#fff0d2' : '#7f9cc9')
+      moon.intensity = light ? 1.9 : 1.1
+      ;(dust.points.material as THREE.PointsMaterial).color.set(light ? '#fff7e6' : '#ffd9a6')
+      ;(dust.points.material as THREE.PointsMaterial).opacity = light ? 0.32 : 0.5
+      ;(smoke.material as THREE.PointsMaterial).opacity = light ? 0.24 : 0.35
+      stage.renderer.toneMappingExposure = light ? 0.95 : 1.0
+    })
 
     const sign = textSprite('镇窑 · 蛋形窑', { bg: 'rgba(12,9,7,0.75)', color: '#d9c49a', fontSize: 58 })
     sign.position.set(0, 2.25, 1.2)

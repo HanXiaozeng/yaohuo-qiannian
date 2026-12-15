@@ -1,7 +1,7 @@
 import Modal from './Modal.tsx'
 import { useGame } from '../state/store.ts'
 import { resetDraggedUI } from './useDraggableUI.ts'
-import type { Quality } from '../game/types.ts'
+import type { Quality, Theme } from '../game/types.ts'
 
 interface Props {
   onClose: () => void
@@ -29,16 +29,46 @@ const options: Array<{ id: Quality; name: string; sub: string; desc: string }> =
   },
 ]
 
+const themes: Array<{ id: Theme; name: string; sub: string }> = [
+  { id: 'dark', name: '窑火暗色', sub: '当前的深色配色' },
+  { id: 'light', name: '天光浅色', sub: '米色纸感 · 天空蓝' },
+]
+
 export default function SettingsModal({ onClose, closing = false }: Props) {
   const quality = useGame((s) => s.quality)
   const setQuality = useGame((s) => s.setQuality)
+  const theme = useGame((s) => s.theme)
+  const setTheme = useGame((s) => s.setTheme)
 
   return (
     <Modal onClose={onClose} closing={closing} className="settings-modal">
       <div className="modal-kicker">设置</div>
-      <h3 className="modal-title">画质与窗口</h3>
-      <p className="mix-desc">画质会立即应用到当前场景。窗口位置只在本次会话保留，刷新或重启后会回到原位。</p>
+      <h3 className="modal-title">外观与画质</h3>
+      <p className="mix-desc">主题与画质会立即应用；窗口位置只在本次会话保留，刷新或重启后会回到原位。</p>
 
+      <div className="settings-section-label">界面主题</div>
+      <div className="theme-toggle" role="group" aria-label="界面主题">
+        {themes.map((t) => (
+          <button
+            key={t.id}
+            className={`theme-option ${theme === t.id ? 'is-active' : ''}`}
+            onClick={() => setTheme(t.id)}
+            aria-pressed={theme === t.id}
+          >
+            <span className={`theme-swatch ${t.id}`}>
+              <i />
+              <i />
+              <i />
+            </span>
+            <span className="theme-option-text">
+              <strong>{t.name}</strong>
+              <em>{t.sub}</em>
+            </span>
+          </button>
+        ))}
+      </div>
+
+      <div className="settings-section-label">画质</div>
       <div className="settings-grid">
         {options.map((o) => (
           <button

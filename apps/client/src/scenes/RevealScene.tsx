@@ -3,6 +3,7 @@ import * as THREE from 'three'
 import { createStage, dustField, vesselGeometry } from '../three/stage.ts'
 import { glowTexture } from '../three/textures.ts'
 import { createSealDecal } from '../three/seal.ts'
+import { onThemeChange } from '../three/theme.ts'
 import { glazes } from '../game/data.ts'
 import type { DecorationResult, Defect, FiringResult, GlazeId, ShellPoint } from '../game/types.ts'
 
@@ -387,7 +388,8 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     }
 
     /* ---------------- 光 ---------------- */
-    scene.add(new THREE.AmbientLight('#4a3f34', 0.3))
+    const ambient = new THREE.AmbientLight('#4a3f34', 0.3)
+    scene.add(ambient)
     const spot = new THREE.SpotLight('#ffe2b4', 0, 6, 0.36, 0.85, 1.3)
     spot.position.set(0.15, 1.9, 1.1)
     spot.target.position.set(0, 0.16, 0)
@@ -403,6 +405,32 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     scene.add(warm)
     const dust = dustField(80, 0.45, 1.0, '#ffe0b0', 0.0045)
     scene.add(dust.points)
+
+    // ---------- 明暗主题：开窑展厅 ----------
+    let spotBase = 44
+    const disposeTheme = onThemeChange((theme) => {
+      const light = theme === 'light'
+      ;(scene.background as THREE.Color | null)?.set(light ? '#cbbca4' : '#070605')
+      if (scene.fog) {
+        scene.fog.color.set(light ? '#cbbca4' : '#070605')
+        const fog = scene.fog as THREE.Fog
+        fog.near = light ? 4 : 2
+        fog.far = light ? 13 : 7
+      }
+      ;(floor.material as THREE.MeshStandardMaterial).color.set(light ? '#b29e84' : '#0f0c09')
+      ;(wall.material as THREE.MeshStandardMaterial).color.set(light ? '#d6c8b1' : '#120e0b')
+      ambient.color.set(light ? '#fff1dc' : '#4a3f34')
+      ambient.intensity = light ? 0.45 : 0.3
+      spot.color.set(light ? '#fff6e8' : '#ffe2b4')
+      spotBase = light ? 40 : 44
+      kick.color.set(light ? '#d5e9ff' : '#7f9ccf')
+      kick.intensity = light ? 2.2 : 4
+      warm.color.set(light ? '#ffe0b0' : '#ffb060')
+      warm.intensity = light ? 2 : 3
+      ;(dust.points.material as THREE.PointsMaterial).color.set(light ? '#ffffff' : '#ffe0b0')
+      ;(dust.points.material as THREE.PointsMaterial).opacity = light ? 0.35 : 0.5
+      stage.renderer.toneMappingExposure = light ? 0.92 : 0.95
+    })
 
     /* ---------------- 全角度预览 ---------------- */
     let targetRotX = 0
@@ -449,7 +477,7 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
       t = Math.min(1, t + dt / 2.6)
       const ease = 1 - Math.pow(1 - t, 3)
       mat.opacity = Math.min(1, t * 1.8)
-      spot.intensity = 44 * ease
+      spot.intensity = spotBase * ease
       if (!dragging) targetRotY += dt * 0.12
       pivot.rotation.x += (targetRotX - pivot.rotation.x) * Math.min(1, dt * 9)
       pivot.rotation.y += (targetRotY - pivot.rotation.y) * Math.min(1, dt * 9)
@@ -496,6 +524,7 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     apiRef.current(api)
 
     return () => {
+      disposeTheme()
       cvs.removeEventListener('pointerdown', onDown)
       cvs.removeEventListener('pointermove', onMove)
       cvs.removeEventListener('pointerup', onUp)
