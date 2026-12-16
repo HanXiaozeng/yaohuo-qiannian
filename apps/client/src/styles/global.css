@@ -7946,3 +7946,41 @@ html[data-theme="light"] .drag-grip {
     margin-top: 2px;
   }
 }
+
+@media (max-width: 600px) {
+  .kiln-screen .kiln-gauge .kiln-chart-toggle {
+    display: inline-flex;
+    width: 100%;
+    min-height: 44px;
+    margin-top: 8px;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+
+  .kiln-screen .kiln-chart.is-mobile-open {
+    display: block;
+    position: fixed;
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: auto;
+    max-width: none;
+    max-height: min(70dvh, 620px);
+    overflow-y: auto;
+    z-index: 27;
+    padding: 16px 16px 18px;
+    border-radius: 32px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    animation: modalIn 0.45s var(--spring);
+  }
+}
+
+@media (max-width: 600px) {
+  .kiln-screen .kiln-chart.is-mobile-open .panel-head {
+    display: none;
+  }
+}

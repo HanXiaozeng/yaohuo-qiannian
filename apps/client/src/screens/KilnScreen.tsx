@@ -64,6 +64,7 @@ export default function KilnScreen() {
   const kilnId = useGame((s) => s.kilnId)
   const setKilnId = useGame((s) => s.setKilnId)
   const [sim, setSim] = useState<Sim>(START)
+  const [chartOpen, setChartOpen] = useState(false)
   const [result, setResult] = useState<FiringResult | null>(null)
   const simRef = useRef(sim)
   simRef.current = sim
@@ -236,9 +237,16 @@ export default function KilnScreen() {
             </b>
           </div>
         </div>
+        <button className="mini-btn mobile-only kiln-chart-toggle" onClick={() => setChartOpen(true)}>
+          火路图
+        </button>
       </aside>
 
-      <aside className="panel kiln-chart">
+      <aside className={`panel kiln-chart ${chartOpen ? 'is-mobile-open' : ''}`}>
+        <div className="mobile-sheet-head">
+          <span>火路图</span>
+          <button className="mobile-sheet-close" onClick={() => setChartOpen(false)}>完成</button>
+        </div>
         <div className="panel-head">
           <h3>火路图</h3>
           <span className="panel-count">{percent}%</span>
@@ -404,6 +412,7 @@ export default function KilnScreen() {
             { keys: ['点火'], text: '先选窑炉（达到 S 级及以上后可解锁气窑、电窑），再点按「点火」。' },
             { keys: ['加柴'], text: '点按「加柴」切换添柴；柴多火旺。' },
             { keys: ['鼓风'], text: '拖动滑杆控制风量。高温段风太大，青花就会烧灰；太小，火又上不去。' },
+            { keys: ['火路图'], text: '点按仪表上的「火路图」，可以查看完整的升降温曲线。' },
             { keys: ['封窑退火'], text: '烧到 205 分钟后点按「封窑退火」，余火会自动沿火路缓冷。最后点「开窑」。' },
           ],
         }}
