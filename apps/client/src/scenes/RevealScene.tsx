@@ -252,6 +252,22 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     })
     const { scene, camera } = stage
 
+    // iPhone 竖屏下把镜头中心稍微压低，让器物上移，给底部的小分数条让位。
+    const applyPhoneFraming = () => {
+      const phone = window.innerWidth <= 600
+      camera.lookAt(0, phone ? 0.15 : 0.19, 0)
+      // 矮屏（Safari 地址栏、小尺寸 iPhone）自动退远一点，给底部评分条留出完整器身。
+      const safeBottom =
+        parseFloat(getComputedStyle(document.documentElement).getPropertyValue('--safe-bottom')) || 0
+      const usableHeight = Math.max(1, el.clientHeight - (phone ? safeBottom : 0))
+      camera.zoom = phone ? THREE.MathUtils.clamp(usableHeight / 840, 0.76, 1) : 1
+      camera.updateProjectionMatrix()
+    }
+    applyPhoneFraming()
+    window.addEventListener('resize', applyPhoneFraming)
+    const frameObserver = new ResizeObserver(applyPhoneFraming)
+    frameObserver.observe(el)
+
     /* ---------------- 展厅 ---------------- */
     const floor = new THREE.Mesh(
       new THREE.CircleGeometry(6, 64),
@@ -441,6 +457,10 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     const cvs = stage.renderer.domElement
     const onDown = (e: PointerEvent) => {
       if (e.button !== 0) return
+      if (!e.isPrimary) {
+        dragging = false
+        return
+      }
       dragging = true
       lastX = e.clientX
       lastY = e.clientY
@@ -493,8 +513,10 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     const capture = (kind: 'photo' | 'thumb' | 'high' = 'photo') => {
       const prevOpacity = mat.opacity
       const prevFov = camera.fov
+      const prevZoom = camera.zoom
       mat.opacity = 1
       camera.fov = 34
+      camera.zoom = 1
       camera.updateProjectionMatrix()
       const sizes: Record<string, [number, number]> = {
         photo: [1100, 825],
@@ -505,6 +527,7 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
       const url = stage.capture(w, h, kind === 'high' ? 0.96 : 0.93)
       mat.opacity = prevOpacity
       camera.fov = prevFov
+      camera.zoom = prevZoom
       camera.updateProjectionMatrix()
       return url
     }
@@ -524,6 +547,8 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
     apiRef.current(api)
 
     return () => {
+      window.removeEventListener('resize', applyPhoneFraming)
+      frameObserver.disconnect()
       disposeTheme()
       cvs.removeEventListener('pointerdown', onDown)
       cvs.removeEventListener('pointermove', onMove)

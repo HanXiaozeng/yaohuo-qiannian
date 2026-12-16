@@ -185,6 +185,16 @@ export default function RevealScreen() {
         </div>
         <h3>{title}</h3>
         <em className="reveal-author">窑工 · {nickname || '无名窑工'}</em>
+        <p className="reveal-info-outcome">{firing.outcome}</p>
+        {defects.length > 0 && (
+          <div className="defect-row reveal-info-defects">
+            {defects.map((d, i) => (
+              <span key={i} className={`defect-chip ${defectClass[d.type] ?? 'warn'}`}>
+                {d.label}
+              </span>
+            ))}
+          </div>
+        )}
         <div className="reveal-scores">
           {[
             ['泥料', clay.score, '取土 · 配方'],
@@ -289,7 +299,7 @@ export default function RevealScreen() {
           title: '开窑 · 触控引导',
           subtitle: '转动它，看看火留下的每一道痕迹，再决定要不要入藏。',
           steps: [
-            { keys: ['单指拖动'], text: '全角度旋转查看瓷器；点按上方「看底款」翻到底面。' },
+            { keys: ['单指拖动'], text: '全角度旋转查看瓷器；双指捏合缩放；点按上方「看底款」翻到底面。' },
             { keys: ['详情'], text: '点按上方「详情」，查看四项评分与构图、配色、笔意、均衡分。' },
             { keys: ['存高清瓷照'], text: '导出 1600×1200 的高清照片；入藏展馆会使用更清晰的瓷照。' },
             { keys: ['入藏展馆'], text: 'S 级及以上作品会永久解锁进阶泥料、釉色、器型、气窑、电窑。' },

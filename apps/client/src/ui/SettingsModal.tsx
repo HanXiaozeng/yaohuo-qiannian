@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import Modal from './Modal.tsx'
 import { useGame } from '../state/store.ts'
 import { resetDraggedUI } from './useDraggableUI.ts'
@@ -40,7 +41,37 @@ export default function SettingsModal({ onClose, closing = false }: Props) {
   const setQuality = useGame((s) => s.setQuality)
   const theme = useGame((s) => s.theme)
   const setTheme = useGame((s) => s.setTheme)
+  const devMode = useGame((s) => s.devMode)
+  const setDevMode = useGame((s) => s.setDevMode)
+  const unlockAll = useGame((s) => s.unlockAll)
   const phone = isPhoneViewport()
+  const standalone =
+    (typeof window !== 'undefined' && window.matchMedia('(display-mode: standalone)').matches) ||
+    (typeof navigator !== 'undefined' && (navigator as Navigator & { standalone?: boolean }).standalone === true)
+
+  const resetTaps = useRef(0)
+  const resetTimer = useRef<number | null>(null)
+  useEffect(() => {
+    return () => {
+      if (resetTimer.current) window.clearTimeout(resetTimer.current)
+    }
+  }, [])
+
+  const onResetWindows = () => {
+    resetDraggedUI()
+    resetTaps.current += 1
+    if (resetTimer.current) window.clearTimeout(resetTimer.current)
+    if (resetTaps.current >= 3) {
+      resetTaps.current = 0
+      resetTimer.current = null
+      setDevMode(true)
+      return
+    }
+    resetTimer.current = window.setTimeout(() => {
+      resetTaps.current = 0
+      resetTimer.current = null
+    }, 1500)
+  }
 
   return (
     <Modal onClose={onClose} closing={closing} className="settings-modal">
@@ -86,15 +117,43 @@ export default function SettingsModal({ onClose, closing = false }: Props) {
         ))}
       </div>
 
-      {!phone && (
-        <div className="settings-window-row">
+      <div className="settings-window-row">
+        <div>
+          <strong>窗口位置</strong>
+          <span>
+            {phone
+              ? '顶部工序栏固定；拉坯工具轨、取土栏等小控件仍可拖动。连续点按 3 次「复位全部窗口」进入开发者模式。'
+              : '拖动面板右上角握把即可移动；双击握把复位。顶部工序栏固定，不可拖动。连续点按 3 次「复位全部窗口」进入开发者模式。'}
+          </span>
+        </div>
+        <button className="ghost-btn" onClick={onResetWindows} title="复位窗口；连续点按 3 次进入开发者模式">
+          复位全部窗口
+        </button>
+      </div>
+
+      {devMode && (
+        <div className="settings-dev-row">
           <div>
-            <strong>窗口位置</strong>
-            <span>拖动面板右上角握把即可移动；双击握把复位。顶部工序栏固定，不可拖动。</span>
+            <strong>开发者模式</strong>
+            <span>所有组件的 ID 已显示在组件上方；进阶内容已解锁。</span>
           </div>
-          <button className="ghost-btn" onClick={() => resetDraggedUI()}>
-            复位全部窗口
-          </button>
+          <div className="settings-dev-actions">
+            <button className="ghost-btn" onClick={unlockAll}>
+              解锁全部
+            </button>
+            <button className="ghost-btn" onClick={() => setDevMode(false)}>
+              退出开发者模式
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phone && !standalone && (
+        <div className="settings-safari-note">
+          <strong>去掉 Safari 底栏</strong>
+          <span>
+            Safari 的地址栏 / 底栏属于浏览器界面，网页无法隐藏。请在 Safari 点「分享 → 添加到主屏幕」，之后从主屏幕打开「窑火千年」，会以独立 App 形式全屏启动。
+          </span>
         </div>
       )}
 

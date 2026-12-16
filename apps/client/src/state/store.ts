@@ -26,6 +26,16 @@ const guestName = 'guest'
 const profileKey = (name: string) => `yaohuo.profile.${name || guestName}`
 const qualityKey = 'yaohuo.quality'
 const themeKey = 'yaohuo.theme'
+const devModeKey = 'yaohuo.dev'
+
+function readDevMode(): boolean {
+  try {
+    return localStorage.getItem(devModeKey) === '1'
+  } catch {
+    /* ignore */
+  }
+  return false
+}
 
 function readTheme(): Theme {
   try {
@@ -120,6 +130,7 @@ interface RunState {
   theme: Theme
   kilnId: KilnId
   muted: boolean
+  devMode: boolean
 }
 
 interface RunActions {
@@ -144,6 +155,8 @@ interface RunActions {
   setKilnId: (k: KilnId) => void
   toggleMute: () => void
   resetRun: () => void
+  unlockAll: () => void
+  setDevMode: (v: boolean) => void
 }
 
 const initialRun: RunState = {
@@ -168,6 +181,7 @@ const initialRun: RunState = {
   theme: initialTheme,
   kilnId: 'wood',
   muted: false,
+  devMode: readDevMode(),
 }
 
 export const useGame = create<RunState & RunActions>((set, get) => {
@@ -254,6 +268,21 @@ export const useGame = create<RunState & RunActions>((set, get) => {
     },
     setKilnId: (kilnId) => set({ kilnId }),
     toggleMute: () => set((s) => ({ muted: !s.muted })),
+    unlockAll: () => {
+      const s = get()
+      if (s.sCount >= 1) return
+      writeProfile(s.nickname, { seen: s.introSeen, guides: s.guidesSeen, sCount: 1 })
+      set({ sCount: 1 })
+    },
+    setDevMode: (v) => {
+      try {
+        localStorage.setItem(devModeKey, v ? '1' : '0')
+      } catch {
+        /* ignore */
+      }
+      set({ devMode: v })
+      if (v) get().unlockAll()
+    },
     resetRun: () =>
       set((s) => ({
         ...initialRun,
@@ -265,6 +294,7 @@ export const useGame = create<RunState & RunActions>((set, get) => {
         quality: s.quality,
         theme: s.theme,
         kilnId: s.kilnId,
+        devMode: s.devMode,
         stage: 'clay',
         dug: { stone: 0, kaolin: 0, glaze: 0, zijin: 0 },
         clayMix: { stone: 65, kaolin: 30, glaze: 5, zijin: 0 },

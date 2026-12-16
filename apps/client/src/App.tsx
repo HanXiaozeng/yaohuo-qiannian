@@ -12,10 +12,12 @@ import RevealScreen from './screens/RevealScreen.tsx'
 import GalleryScreen from './screens/GalleryScreen.tsx'
 import { useDraggableUI } from './ui/useDraggableUI.ts'
 import { installAppViewport } from './ui/viewport.ts'
+import DevLabels from './ui/DevLabels.tsx'
 
 export default function App() {
   const stage = useGame((s) => s.stage)
   const codexOpen = useGame((s) => s.codexOpen)
+  const devMode = useGame((s) => s.devMode)
   useDraggableUI()
 
   // iOS Safari：地址栏 / 标签栏 / 键盘变化时，把当前可视高度同步给 CSS。
@@ -48,7 +50,8 @@ export default function App() {
   }, [])
 
   return (
-    <div className="app">
+    <>
+      <div className="app">
       {stage !== 'title' && stage !== 'story' && <TopBar />}
 
       <main key={stage} className="screen-wrap">
@@ -62,9 +65,11 @@ export default function App() {
         {stage === 'gallery' && <GalleryScreen />}
       </main>
 
-      {codexOpen && <Codex />}
-      <div className="vignette" aria-hidden />
-      <div className="grain" aria-hidden />
-    </div>
+        {codexOpen && <Codex />}
+        <div className="vignette" aria-hidden />
+        <div className="grain" aria-hidden />
+      </div>
+      {devMode && <DevLabels />}
+    </>
   )
 }

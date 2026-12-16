@@ -238,8 +238,25 @@ export default function KilnScreen() {
             </b>
           </div>
         </div>
-        <button className="mini-btn mobile-only kiln-chart-toggle" onClick={sheet.show} aria-expanded={sheet.open}>
-          火路图
+        <button
+          className="mini-btn mobile-only kiln-chart-toggle"
+          onClick={sheet.show}
+          aria-expanded={sheet.open}
+          aria-label="打开火路图预览"
+        >
+          <svg viewBox={`0 0 ${chart.W} ${chart.H}`} className="kiln-mini-chart" aria-hidden="true">
+            <path d={chart.ideal} className="mini-ideal" />
+            {chart.actual && <path d={chart.actual} className="mini-actual" />}
+            {chart.samples.length > 0 && (
+              <circle
+                cx={chart.x(chart.samples[chart.samples.length - 1].m)}
+                cy={chart.y(chart.samples[chart.samples.length - 1].temp)}
+                r="6"
+                className="mini-dot"
+              />
+            )}
+          </svg>
+          <span>火路图</span>
         </button>
       </aside>
 
@@ -417,7 +434,7 @@ export default function KilnScreen() {
             { keys: ['点火'], text: '先选窑炉（达到 S 级及以上后可解锁气窑、电窑），再点按「点火」。' },
             { keys: ['加柴'], text: '点按「加柴」切换添柴；柴多火旺。' },
             { keys: ['鼓风'], text: '拖动滑杆控制风量。高温段风太大，青花就会烧灰；太小，火又上不去。' },
-            { keys: ['火路图'], text: '点按仪表上的「火路图」，可以查看完整的升降温曲线。' },
+            { keys: ['火路图'], text: '点按仪表上的小火路预览，可以查看完整的升降温曲线；双指捏合缩放窑景。' },
             { keys: ['封窑退火'], text: '烧到 205 分钟后点按「封窑退火」，余火会自动沿火路缓冷。最后点「开窑」。' },
           ],
         }}

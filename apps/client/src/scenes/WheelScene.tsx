@@ -306,6 +306,13 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     let panPointerY = 0
     let pointerInside = false
     let dirty = true
+    let zoomTimer: number | null = null
+    const touchPoints = new Map<number, { x: number; y: number }>()
+    let pinching = false
+    let pinchStartDist = 1
+    let pinchStartZoom = 1
+    let touchStartPoints: ShellPoint[] = []
+    let touchStartHeight = height
     let startPoints: ShellPoint[] = []
     let startHeight = height
     let startY = 0
@@ -350,7 +357,41 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     }
     apiRef.current({ reset })
 
+    const notifyZoomSoon = () => {
+      if (zoomTimer) return
+      zoomTimer = window.setTimeout(() => {
+        zoomTimer = null
+        sentZoomRef.current = zoomRef.current
+        zoomCb.current(zoomRef.current)
+      }, 80)
+    }
+
+    const beginPinch = () => {
+      const pts = Array.from(touchPoints.values())
+      if (pts.length < 2) return
+      pinchStartDist = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y))
+      pinchStartZoom = zoomRef.current
+      pinching = true
+    }
+
     const onPointerDown = (e: PointerEvent) => {
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        renderer.domElement.setPointerCapture(e.pointerId)
+        if (touchPoints.size === 2) beginPinch()
+        if (!e.isPrimary) {
+          // 第二根手指落下即进入捏合缩放，撤销第一根手指已经开始的塑形动作。
+          if (dragging) {
+            points = touchStartPoints.map((q) => ({ ...q }))
+            height = touchStartHeight
+            dirty = true
+          }
+          dragging = false
+          return
+        }
+        touchStartPoints = points.map((q) => ({ ...q }))
+        touchStartHeight = height
+      }
       if (e.button === 2) {
         panning = true
         panOriginX = panX
@@ -385,6 +426,17 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     }
 
     const onPointerMove = (e: PointerEvent) => {
+      if (touchPoints.has(e.pointerId)) {
+        touchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY })
+        if (!pinching && touchPoints.size >= 2) beginPinch()
+        if (pinching && touchPoints.size >= 2) {
+          const pts = Array.from(touchPoints.values())
+          const dist = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y))
+          zoomRef.current = THREE.MathUtils.clamp(pinchStartZoom * (dist / pinchStartDist), 0.75, 2.4)
+          notifyZoomSoon()
+          return
+        }
+      }
       if (panning) {
         panX = THREE.MathUtils.clamp(panOriginX - (e.clientX - panPointerX) * 0.00045, -0.16, 0.16)
         panY = THREE.MathUtils.clamp(panOriginY + (e.clientY - panPointerY) * 0.00045, -0.1, 0.1)
@@ -449,6 +501,7 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     }
 
     const onPointerUp = (e: PointerEvent) => {
+      if (touchPoints.delete(e.pointerId) && touchPoints.size < 2) pinching = false
       dragging = false
       panning = false
       if (renderer.domElement.hasPointerCapture(e.pointerId)) {
@@ -460,6 +513,10 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     const onResetView = () => {
       panX = 0
       panY = 0
+      if (zoomTimer) {
+        window.clearTimeout(zoomTimer)
+        zoomTimer = null
+      }
       zoomRef.current = 1
       sentZoomRef.current = 1
       zoomCb.current(1)
@@ -478,17 +535,11 @@ export default function WheelScene({ tool, quality, zoom, initial, onZoom, onSna
     cvs.addEventListener('contextmenu', onContext)
     cvs.addEventListener('dblclick', onResetView)
 
-    let zoomTimer: number | null = null
     const onWheel = (e: WheelEvent) => {
       e.preventDefault()
       const next = THREE.MathUtils.clamp(zoomRef.current * (e.deltaY > 0 ? 0.92 : 1.08), 0.75, 2.4)
       zoomRef.current = next
-      if (zoomTimer) return
-      zoomTimer = window.setTimeout(() => {
-        zoomTimer = null
-        sentZoomRef.current = zoomRef.current
-        zoomCb.current(zoomRef.current)
-      }, 80)
+      notifyZoomSoon()
     }
     cvs.addEventListener('wheel', onWheel, { passive: false })
 

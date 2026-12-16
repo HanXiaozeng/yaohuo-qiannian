@@ -4,6 +4,7 @@ import StageIntro from '../ui/StageIntro.tsx'
 import Modal from '../ui/Modal.tsx'
 import FirstGuide from '../ui/FirstGuide.tsx'
 import FormCompare from '../ui/FormCompare.tsx'
+import FormMini from '../ui/FormMini.tsx'
 import { useMobileSheet } from '../ui/useMobileSheet.ts'
 import { formList, formSpecs, stageStory } from '../game/data.ts'
 import { evaluateForm } from '../game/vessel.ts'
@@ -103,6 +104,20 @@ export default function WheelScreen() {
         <h2>拉坯</h2>
         <p>轮转泥生。提、拉、收、放，一只器物的骨相，都在指尖。</p>
       </div>
+
+      <button
+        className="wheel-form-preview mobile-only"
+        onClick={sheet.show}
+        aria-expanded={sheet.open}
+        aria-label="查看器型与细节"
+      >
+        <span className="wheel-preview-title">器型与细节</span>
+        <FormMini spec={specimen} points={snap?.points ?? null} />
+        <span className="wheel-preview-foot">
+          {specimen.name}
+          {snap ? ` · ${snap.height.toFixed(1)} cm` : ''}
+        </span>
+      </button>
 
       <div className="tool-rail">
         {tools.map((t) => (
@@ -255,7 +270,7 @@ export default function WheelScreen() {
           steps: [
             { keys: ['1', '2', '3', '4'], text: '点按底部按钮切换：提拉 / 塑形 / 开口 / 修整。' },
             { keys: ['单指拖动'], text: '提拉：上下拖；塑形、开口：在某高度左右拖；修整：小幅移动抹平。' },
-            { keys: ['器型'], text: '点按底部「器型」，查看器型谱、壁厚，并用 − / + 缩放视角。' },
+            { keys: ['器型'], text: '点按底部「器型」或右上预览，查看器型谱、壁厚；− / + 或双指捏合缩放视角。' },
             { keys: ['定形 · 看坯'], text: '先开口、修好器型，再定形。器型谱会显示红金虚线与你的坯的差距。' },
           ],
         }}

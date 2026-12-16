@@ -342,6 +342,7 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
     const ndc = new THREE.Vector2()
     let hovered: Site | null = null
     let pointerDown = false
+    let pendingSite: Site | null = null
 
     const setNdc = (e: PointerEvent) => {
       const r = renderer.domElement.getBoundingClientRect()
@@ -394,11 +395,7 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
       camera.lookAt(0, 0.38, 0)
     }
 
-    const onPointerDown = (e: PointerEvent) => {
-      pointerDown = true
-      setNdc(e)
-      const hit = pick()
-      if (!hit) return
+    const digSite = (hit: Site) => {
       const id = hit.id
       if ((dugRef.current[id] ?? 0) >= 3) {
         burstAt(hit)
@@ -411,14 +408,41 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
       ;(hit.ring.material as THREE.MeshBasicMaterial).opacity = 0
       hovered = null
     }
+
+    const onPointerDown = (e: PointerEvent) => {
+      pointerDown = true
+      setNdc(e)
+      const hit = pick()
+      // 触屏：等手指抬起再挖，给双指捏合留出判断时间；第二根手指落下会取消。
+      if (e.pointerType === 'touch' || e.pointerType === 'pen') {
+        if (!e.isPrimary) {
+          pendingSite = null
+          pointerDown = false
+          return
+        }
+        pendingSite = hit
+        return
+      }
+      if (hit) digSite(hit)
+    }
     const onPointerUp = () => {
       pointerDown = false
+      if (pendingSite) {
+        const hit = pendingSite
+        pendingSite = null
+        digSite(hit)
+      }
+    }
+    const onPointerCancel = () => {
+      pointerDown = false
+      pendingSite = null
     }
 
     const cvs = renderer.domElement
     cvs.addEventListener('pointermove', onPointerMove)
     cvs.addEventListener('pointerdown', onPointerDown)
     window.addEventListener('pointerup', onPointerUp)
+    window.addEventListener('pointercancel', onPointerCancel)
     cvs.style.cursor = 'grab'
 
     // iPhone 竖屏：名称由底部土筐给出，隐藏 3D 名称牌并把四个土坑一起收进画面
@@ -475,6 +499,7 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
       cvs.removeEventListener('pointermove', onPointerMove)
       cvs.removeEventListener('pointerdown', onPointerDown)
       window.removeEventListener('pointerup', onPointerUp)
+      window.removeEventListener('pointercancel', onPointerCancel)
       stage.dispose()
     }
   }, [])

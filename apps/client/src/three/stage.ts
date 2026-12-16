@@ -186,9 +186,44 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
   const onDoubleClick = () => {
     targetFov = baseFov
   }
+  // 触屏双指捏合缩放。Pointer Events 会同时收到两根手指，
+  // 这里只负责相机 FOV；具体场景在第二根手指落下时结束自身的一指手势。
+  const pinchPoints = new Map<number, { x: number; y: number }>()
+  let pinchDistance = 0
+  let pinchFov = targetFov
+  let pinching = false
+  const startPinch = () => {
+    const pts = [...pinchPoints.values()]
+    if (pts.length < 2) return
+    pinchDistance = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y))
+    pinchFov = targetFov
+    pinching = true
+  }
+  const onPinchDown = (e: PointerEvent) => {
+    if (e.pointerType !== 'touch' && e.pointerType !== 'pen') return
+    pinchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    renderer.domElement.setPointerCapture(e.pointerId)
+    if (pinchPoints.size === 2) startPinch()
+  }
+  const onPinchMove = (e: PointerEvent) => {
+    if (!pinchPoints.has(e.pointerId)) return
+    pinchPoints.set(e.pointerId, { x: e.clientX, y: e.clientY })
+    if (!pinching || pinchPoints.size < 2) return
+    const pts = [...pinchPoints.values()]
+    const distance = Math.max(1, Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y))
+    targetFov = THREE.MathUtils.clamp(pinchFov / (distance / pinchDistance), baseFov * 0.62, baseFov * 1.55)
+  }
+  const onPinchUp = (e: PointerEvent) => {
+    pinchPoints.delete(e.pointerId)
+    if (pinchPoints.size < 2) pinching = false
+  }
   if (opts.zoomable) {
     renderer.domElement.addEventListener('wheel', onWheel, { passive: false })
     renderer.domElement.addEventListener('dblclick', onDoubleClick)
+    renderer.domElement.addEventListener('pointerdown', onPinchDown)
+    window.addEventListener('pointermove', onPinchMove)
+    window.addEventListener('pointerup', onPinchUp)
+    window.addEventListener('pointercancel', onPinchUp)
   }
 
   const renderNow = () => {
@@ -280,6 +315,10 @@ export function createStage(container: HTMLElement, opts: StageOptions = {}): St
       ro.disconnect()
       renderer.domElement.removeEventListener('wheel', onWheel)
       renderer.domElement.removeEventListener('dblclick', onDoubleClick)
+      renderer.domElement.removeEventListener('pointerdown', onPinchDown)
+      window.removeEventListener('pointermove', onPinchMove)
+      window.removeEventListener('pointerup', onPinchUp)
+      window.removeEventListener('pointercancel', onPinchUp)
       window.removeEventListener('yaohuo:quality', onQualityEvent)
       disposeScene(scene)
       composer?.dispose?.()

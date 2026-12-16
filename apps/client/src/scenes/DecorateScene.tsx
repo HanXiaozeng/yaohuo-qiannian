@@ -602,6 +602,22 @@ export default function DecorateScene({ points, height, glazeId, brush, turning,
     const toCanvas = (uv: THREE.Vector2) => [uv.x * SIZE, (1 - uv.y) * SIZE] as [number, number]
 
     const onPointerDown = (e: PointerEvent) => {
+      // 第二根手指落下：这是捏合缩放，不是落笔 / 转瓶。
+      if (!e.isPrimary) {
+        orbiting = false
+        if (painting) {
+          painting = false
+          if (activeStroke) {
+            const idx = commands.lastIndexOf(activeStroke)
+            if (idx >= 0) commands.splice(idx, 1)
+            activeStroke = null
+            strokeCount = commands.reduce((n, c) => n + (c.kind === 'stroke' ? 1 : 3), 0)
+            strokeCb.current(strokeCount)
+            redrawAll()
+          }
+        }
+        return
+      }
       setNdc(e)
       if (e.button === 2 || turningRef.current) {
         orbiting = true
