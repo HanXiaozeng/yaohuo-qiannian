@@ -38,6 +38,7 @@ export default function RevealScreen() {
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState(false)
   const [showGrade, setShowGrade] = useState(false)
+  const [infoOpen, setInfoOpen] = useState(false)
   const [bottomView, setBottomView] = useState(false)
   const apiRef = useRef<RevealApi | null>(null)
   const captureRef = useRef<string | null>(null)
@@ -172,7 +173,11 @@ export default function RevealScreen() {
         </div>
       </div>
 
-      <aside className="panel reveal-info">
+      <aside className={`panel reveal-info ${infoOpen ? 'is-mobile-open' : ''}`}>
+        <div className="mobile-sheet-head">
+          <span>评分详情</span>
+          <button className="mobile-sheet-close" onClick={() => setInfoOpen(false)}>完成</button>
+        </div>
         <h3>{title}</h3>
         <em className="reveal-author">窑工 · {nickname || '无名窑工'}</em>
         <div className="reveal-scores">
@@ -231,6 +236,9 @@ export default function RevealScreen() {
         >
           {bottomView ? '回到正面' : '看底款'}
         </button>
+        <button className="mini-btn mobile-only" onClick={() => setInfoOpen(true)}>
+          详情
+        </button>
       </div>
 
       <div className="reveal-actions">
@@ -272,6 +280,16 @@ export default function RevealScreen() {
           { keys: ['存高清瓷照'], text: '导出 1600×1200 的高清照片；入藏展馆会使用更清晰的瓷照。' },
           { keys: ['入藏展馆'], text: 'S 级及以上作品会永久解锁进阶泥料、釉色、器型、气窑、电窑。' },
         ]}
+        touch={{
+          title: '开窑 · 触控引导',
+          subtitle: '转动它，看看火留下的每一道痕迹，再决定要不要入藏。',
+          steps: [
+            { keys: ['单指拖动'], text: '全角度旋转查看瓷器；点按上方「看底款」翻到底面。' },
+            { keys: ['详情'], text: '点按上方「详情」，查看四项评分与构图、配色、笔意、均衡分。' },
+            { keys: ['存高清瓷照'], text: '导出 1600×1200 的高清照片；入藏展馆会使用更清晰的瓷照。' },
+            { keys: ['入藏展馆'], text: 'S 级及以上作品会永久解锁进阶泥料、釉色、器型、气窑、电窑。' },
+          ],
+        }}
       />
     </div>
   )

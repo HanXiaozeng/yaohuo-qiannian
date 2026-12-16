@@ -1,9 +1,16 @@
 import { useState } from 'react'
 import { useGame } from '../state/store.ts'
+import { isPhoneViewport } from './viewport.ts'
 
 export interface GuideStep {
   keys: string[]
   text: string
+}
+
+interface GuideCopy {
+  title: string
+  subtitle?: string
+  steps: GuideStep[]
 }
 
 interface Props {
@@ -11,16 +18,20 @@ interface Props {
   title: string
   subtitle: string
   steps: GuideStep[]
+  /** 手机触控屏替代文案（不显示鼠键提示） */
+  touch?: GuideCopy
 }
 
 /** 首次进入某道工序时的鼠键引导；每位窑工只看一次 */
-export default function FirstGuide({ id, title, subtitle, steps }: Props) {
+export default function FirstGuide({ id, title, subtitle, steps, touch }: Props) {
   const introSeen = useGame((s) => s.introSeen[id])
   const guideSeen = useGame((s) => s.guidesSeen[id])
   const markGuide = useGame((s) => s.markGuide)
   const [closed, setClosed] = useState(false)
   const [closing, setClosing] = useState(false)
   if (!introSeen || guideSeen || closed) return null
+  const phone = isPhoneViewport()
+  const copy = phone && touch ? touch : { title, subtitle, steps }
 
   const close = () => {
     if (closing) return
@@ -36,10 +47,10 @@ export default function FirstGuide({ id, title, subtitle, steps }: Props) {
       <div className="guide-scrim" onClick={close} />
       <div className="guide-card">
         <span className="guide-cap">操作引导</span>
-        <h3>{title}</h3>
-        <p className="guide-sub">{subtitle}</p>
+        <h3>{copy.title}</h3>
+        <p className="guide-sub">{copy.subtitle ?? subtitle}</p>
         <ul className="guide-steps">
-          {steps.map((s, i) => (
+          {copy.steps.map((s, i) => (
             <li key={i}>
               <span className="guide-keys">
                 {s.keys.map((k) => (
@@ -53,7 +64,7 @@ export default function FirstGuide({ id, title, subtitle, steps }: Props) {
         <button className="primary-btn guide-ok" onClick={close}>
           开始上手
         </button>
-        <span className="guide-hint">之后不再提示；右上角握把可拖动面板，位置只在本次会话保留</span>
+        {!phone && <span className="guide-hint">之后不再提示；右上角握把可拖动面板，位置只在本次会话保留</span>}
       </div>
     </div>
   )

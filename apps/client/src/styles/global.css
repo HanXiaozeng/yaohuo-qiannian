@@ -6473,3 +6473,1476 @@ html[data-theme="light"] .drag-grip {
   background: rgba(255, 252, 246, 0.65);
   border-color: rgba(126, 98, 52, 0.24);
 }
+/* ==========================================================================
+   iOS 27 · iPhone 直板机（393×852 基准）适配
+   目标：安全区、44pt 触控目标、17pt 正文、16–20pt 边距；
+   液态玻璃提高不透明度与对比度，底部用 iOS 式玻璃面板承载控制。
+   ========================================================================== */
+
+.mobile-sheet-head,
+.mobile-sheet-close,
+.mobile-action-btn,
+.mobile-deco-tools,
+.mobile-only {
+  display: none;
+}
+
+@media (max-width: 600px) {
+  :root {
+    --safe-top: env(safe-area-inset-top, 0px);
+    --safe-bottom: env(safe-area-inset-bottom, 0px);
+    --safe-left: env(safe-area-inset-left, 0px);
+    --safe-right: env(safe-area-inset-right, 0px);
+  }
+
+  .app {
+    height: 100dvh;
+    font-size: 16px;
+  }
+
+  html,
+  body {
+    overscroll-behavior: none;
+    -webkit-text-size-adjust: 100%;
+  }
+
+  body {
+    font-size: 16px;
+  }
+
+  .app input,
+  .app select,
+  .app textarea,
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  input[type="range"] {
+    min-height: 30px;
+    touch-action: pan-y;
+  }
+
+  .drag-grip {
+    display: none !important;
+  }
+
+  /* ---------- 顶栏：安全区 + 44pt 按钮 ---------- */
+  .topbar {
+    top: calc(var(--safe-top) + 8px);
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    height: 56px;
+    padding: 0 10px;
+    gap: 8px;
+    border-radius: 28px;
+  }
+
+  .brand {
+    min-width: 0;
+    gap: 8px;
+  }
+
+  .brand-seal {
+    width: 40px;
+    height: 40px;
+    display: grid;
+    place-items: center;
+    font-size: 20px;
+    border-radius: 14px;
+  }
+
+  .topbar-actions {
+    gap: 5px;
+  }
+
+  .topbar-actions .ghost-btn {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+  }
+
+  /* ---------- 工序大标题：iOS 大标题层级 ---------- */
+  .stage-heading,
+  .reveal-head {
+    top: calc(var(--safe-top) + 74px);
+    left: max(16px, var(--safe-left));
+    max-width: calc(100vw - 32px);
+  }
+
+  .stage-heading .kicker,
+  .reveal-head .kicker {
+    margin-bottom: 2px;
+    font-size: 10.5px;
+    line-height: 1.5;
+    letter-spacing: 0.12em;
+  }
+
+  .stage-heading h2,
+  .reveal-head h2 {
+    font-size: 30px;
+    letter-spacing: 0.14em;
+    line-height: 1.12;
+  }
+
+  .stage-heading p,
+  .reveal-head p {
+    display: none;
+  }
+
+  .decorate-screen .stage-heading p {
+    display: block;
+    margin-top: 4px;
+    max-width: calc(100vw - 36px);
+    overflow: hidden;
+    font-size: 12px;
+    line-height: 1.5;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  /* ---------- 标题页：底部玻璃面板（中文大标题） ---------- */
+  .title-overlay {
+    top: auto;
+    left: max(12px, var(--safe-left));
+    right: max(12px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    max-width: none;
+    max-height: calc(100dvh - var(--safe-top) - 110px);
+    overflow-y: auto;
+    transform: none;
+    animation: none;
+    padding: 17px 16px 10px;
+    border-radius: 32px;
+    background: linear-gradient(165deg, rgba(30, 23, 16, 0.93), rgba(9, 7, 5, 0.9));
+    border: 1px solid rgba(255, 238, 205, 0.2);
+    box-shadow: 0 26px 80px rgba(0, 0, 0, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(34px) saturate(1.3);
+    -webkit-backdrop-filter: blur(34px) saturate(1.3);
+    scrollbar-width: none;
+  }
+
+  .title-overlay::-webkit-scrollbar {
+    display: none;
+  }
+
+  html[data-theme="light"] .title-overlay {
+    background: linear-gradient(160deg, rgba(255, 252, 245, 0.97), rgba(242, 233, 214, 0.94));
+    border-color: rgba(126, 98, 52, 0.28);
+    box-shadow: 0 26px 70px rgba(84, 63, 33, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.82);
+  }
+
+  .title-main {
+    font-size: clamp(40px, 12vw, 54px);
+    letter-spacing: 0.03em;
+    line-height: 1;
+  }
+
+  .title-kicker {
+    margin-bottom: 10px;
+    gap: 8px;
+    font-size: 10px;
+    line-height: 1.5;
+    letter-spacing: 0.08em;
+  }
+
+  .title-kicker .line {
+    width: 24px;
+  }
+
+  .title-en {
+    margin-top: 7px;
+    font-size: 9px;
+    letter-spacing: 0.28em;
+  }
+
+  .title-sub {
+    margin-top: 11px;
+    max-width: none;
+    font-size: 13px;
+    line-height: 1.72;
+    letter-spacing: 0.01em;
+    color: var(--paper-dim);
+  }
+
+  .title-start {
+    margin-top: 13px;
+    gap: 9px;
+  }
+
+  .name-field {
+    width: 100%;
+    min-width: 0;
+    padding: 8px 14px;
+    gap: 1px;
+    border-radius: 16px;
+  }
+
+  .name-field span {
+    font-size: 10px;
+    letter-spacing: 0.2em;
+  }
+
+  .name-field input {
+    padding: 1px 0;
+    font-size: 17px;
+    letter-spacing: 0.06em;
+  }
+
+  .title-overlay .primary-btn {
+    width: 100%;
+    min-height: 52px;
+    padding: 10px 18px;
+    font-size: 16px;
+    letter-spacing: 0.22em;
+  }
+
+  .title-links {
+    margin-top: 6px;
+    justify-content: center;
+    gap: 0;
+    flex-wrap: wrap;
+  }
+
+  .title-overlay .link-btn {
+    min-height: 44px;
+    padding: 0 12px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  .title-overlay .title-links .dot {
+    display: none;
+  }
+
+  .title-seal,
+  .title-vertical,
+  .title-foot {
+    display: none;
+  }
+
+  /* ---------- 通用：底部操作区与玻璃按钮 ---------- */
+  .stage-actions {
+    left: max(14px, var(--safe-left));
+    right: max(14px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: auto;
+    max-width: none;
+    transform: none;
+    display: flex;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .tool-hint {
+    display: none;
+  }
+
+  .stage-actions .primary-btn,
+  .reveal-actions .primary-btn,
+  .clay-dock .primary-btn {
+    min-height: 52px;
+    padding: 10px 16px;
+    font-size: 16px;
+    letter-spacing: 0.18em;
+  }
+
+  .primary-btn {
+    min-height: 48px;
+    font-size: 15px;
+    letter-spacing: 0.18em;
+  }
+
+  .ghost-btn,
+  .mini-btn {
+    min-height: 44px;
+    padding: 8px 14px;
+    font-size: 14px;
+    letter-spacing: 0.06em;
+  }
+
+  .mobile-only {
+    display: inline-flex;
+  }
+
+  .mobile-action-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 56px;
+    min-height: 50px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-line);
+    background: var(--glass);
+    color: var(--paper);
+    font-family: var(--font-serif);
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(24px) saturate(1.3);
+    -webkit-backdrop-filter: blur(24px) saturate(1.3);
+  }
+
+  .mobile-sheet-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    position: sticky;
+    top: 0;
+    z-index: 3;
+    margin: -16px -16px 12px;
+    padding: 10px 16px 12px;
+    border-radius: 30px 30px 0 0;
+    background: linear-gradient(to bottom, var(--ink-2) 0%, var(--ink-2) 62%, transparent 100%);
+  }
+
+  .mobile-sheet-head > span {
+    font-family: var(--font-serif);
+    font-size: 15px;
+    letter-spacing: 0.12em;
+    color: var(--paper);
+  }
+
+  .mobile-sheet-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 56px;
+    min-height: 44px;
+    padding: 0 16px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-line);
+    background: var(--glass);
+    color: var(--paper);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
+  }
+
+  .panel,
+  .modal-card,
+  .guide-card,
+  .codex {
+    backdrop-filter: blur(30px) saturate(1.4);
+    -webkit-backdrop-filter: blur(30px) saturate(1.4);
+  }
+
+  /* ---------- 取土：2×2 材料与底部玻璃栏 ---------- */
+  .clay-screen .clay-dock {
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    padding: 12px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 10px;
+    border-radius: 28px;
+  }
+
+  .clay-screen .dock-items {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .clay-screen .dock-item {
+    min-width: 0;
+    padding: 7px 9px;
+    gap: 8px;
+    border-radius: 20px;
+  }
+
+  .clay-screen .dock-item .clay-swatch {
+    width: 30px;
+    height: 30px;
+  }
+
+  .clay-screen .dock-info strong {
+    font-size: 15px;
+    letter-spacing: 0.06em;
+  }
+
+  .clay-screen .dock-info em {
+    display: none;
+  }
+
+  .clay-screen .dock-plus {
+    width: 44px;
+    height: 44px;
+    font-size: 21px;
+  }
+
+  .clay-screen .dock-action {
+    flex-direction: row;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  .clay-screen .dock-total {
+    display: block;
+    flex: none;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+
+  .clay-screen .dock-total b {
+    font-size: 22px;
+  }
+
+  .clay-screen .dock-action .primary-btn {
+    flex: 1;
+    min-height: 52px;
+    padding: 10px 12px;
+    font-size: 16px;
+    letter-spacing: 0.14em;
+  }
+
+  .clay-screen .clay-note {
+    display: none;
+  }
+
+  /* ---------- 拉坯：底部工具轨 + 器型面板 ---------- */
+  .wheel-screen .tool-rail {
+    top: auto;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 80px);
+    width: auto;
+    max-width: calc(100vw - 20px);
+    transform: translateX(-50%);
+    flex-direction: row;
+    flex-wrap: nowrap;
+    align-items: center;
+    gap: 4px;
+    padding: 6px;
+    border-radius: 26px;
+    background: linear-gradient(160deg, rgba(46, 38, 28, 0.84), rgba(10, 8, 6, 0.86));
+    border: 1px solid rgba(255, 238, 205, 0.18);
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+    backdrop-filter: blur(28px) saturate(1.35);
+    -webkit-backdrop-filter: blur(28px) saturate(1.35);
+    z-index: 18;
+  }
+
+  html[data-theme="light"] .wheel-screen .tool-rail {
+    background: linear-gradient(160deg, rgba(255, 252, 245, 0.94), rgba(242, 233, 214, 0.9));
+    border-color: rgba(126, 98, 52, 0.24);
+    box-shadow: 0 18px 44px rgba(84, 63, 33, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .wheel-screen .tool-rail .tool-btn {
+    flex: 0 0 auto;
+    width: 62px;
+    min-width: 0;
+    min-height: 54px;
+    padding: 6px 2px 5px;
+    gap: 1px;
+    border-radius: 19px;
+    box-shadow: none;
+    backdrop-filter: none;
+  }
+
+  .wheel-screen .tool-rail .tool-key {
+    font-size: 9px;
+    line-height: 1.1;
+  }
+
+  .wheel-screen .tool-rail .tool-name {
+    font-size: 13px;
+    letter-spacing: 0.08em;
+    line-height: 1.15;
+  }
+
+  .wheel-screen .tool-rail .tool-reset {
+    margin-top: 0;
+    opacity: 0.85;
+  }
+
+  .wheel-screen .stage-actions {
+    left: max(14px, var(--safe-left));
+    right: max(14px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: auto;
+    max-width: none;
+    transform: none;
+    flex-direction: row;
+    align-items: center;
+    gap: 8px;
+    z-index: 18;
+  }
+
+  .wheel-screen .stage-actions .primary-btn {
+    flex: 1;
+    min-width: 0;
+    min-height: 50px;
+    padding: 8px 14px;
+    font-size: 16px;
+    letter-spacing: 0.18em;
+  }
+
+  .wheel-screen .wheel-side.is-mobile-open,
+  .decorate-screen .brush-panel.is-mobile-open,
+  .reveal-screen .reveal-info.is-mobile-open {
+    display: block;
+    position: fixed;
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: auto;
+    max-width: none;
+    max-height: min(72dvh, 640px);
+    overflow-y: auto;
+    z-index: 60;
+    padding: 16px 16px 18px;
+    border-radius: 32px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    animation: modalIn 0.45s var(--spring);
+  }
+
+  .wheel-screen .wheel-side .form-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 5px;
+    padding: 4px;
+    border-radius: 17px;
+    margin-bottom: 12px;
+  }
+
+  .wheel-screen .wheel-side .form-tab {
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: 13px;
+    letter-spacing: 0.04em;
+    border-radius: 13px;
+  }
+
+  .wheel-screen .wheel-side .spec-brief strong {
+    font-size: 20px;
+  }
+
+  .wheel-screen .wheel-side .spec-brief p {
+    font-size: 12px;
+    line-height: 1.65;
+  }
+
+  .wheel-screen .wheel-side .measure-grid {
+    gap: 8px 10px;
+  }
+
+  .wheel-screen .wheel-side .measure-grid span {
+    font-size: 11px;
+  }
+
+  .wheel-screen .wheel-side .measure-grid b {
+    font-size: 18px;
+  }
+
+  .wheel-screen .wheel-side .zoom-control {
+    min-height: 52px;
+    margin-top: 14px;
+    padding: 4px;
+  }
+
+  .wheel-screen .wheel-side .zoom-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .wheel-screen .wheel-side .zoom-value {
+    min-height: 44px;
+    font-size: 13px;
+  }
+
+  /* ---------- 绘瓷：底部工具栏 + 画笔面板 ---------- */
+  .decorate-screen .glaze-info {
+    display: none;
+  }
+
+  .decorate-screen .stage-actions {
+    left: max(14px, var(--safe-left));
+    right: max(14px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: auto;
+    max-width: none;
+    transform: none;
+    flex-direction: row;
+    align-items: stretch;
+    gap: 8px;
+    z-index: 16;
+  }
+
+  .decorate-screen .stage-actions .primary-btn {
+    width: 100%;
+    flex: 1;
+    min-height: 52px;
+    padding: 10px 16px;
+    font-size: 16px;
+    letter-spacing: 0.18em;
+  }
+
+  .mobile-deco-tools {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 4px;
+    position: fixed;
+    left: 50%;
+    bottom: calc(var(--safe-bottom) + 72px);
+    transform: translateX(-50%);
+    width: max-content;
+    max-width: calc(100vw - 20px);
+    padding: 5px;
+    border-radius: 999px;
+    border: 1px solid var(--glass-line);
+    background: linear-gradient(160deg, rgba(40, 32, 23, 0.88), rgba(10, 8, 6, 0.88));
+    box-shadow: 0 18px 48px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    backdrop-filter: blur(26px) saturate(1.35);
+    -webkit-backdrop-filter: blur(26px) saturate(1.35);
+    z-index: 17;
+  }
+
+  html[data-theme="light"] .mobile-deco-tools {
+    background: linear-gradient(160deg, rgba(255, 252, 245, 0.94), rgba(242, 233, 214, 0.9));
+    border-color: rgba(126, 98, 52, 0.24);
+    box-shadow: 0 18px 44px rgba(84, 63, 33, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+  }
+
+  .mobile-deco-tool {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+    min-width: 54px;
+    min-height: 44px;
+    padding: 0 10px;
+    border-radius: 999px;
+    border: 1px solid transparent;
+    color: var(--paper-dim);
+    font-family: var(--font-serif);
+    font-size: 14px;
+    letter-spacing: 0.04em;
+  }
+
+  .mobile-deco-tool.is-active {
+    color: var(--gold-soft);
+    border-color: rgba(240, 211, 147, 0.55);
+    background: rgba(201, 162, 39, 0.16);
+  }
+
+  .decorate-screen .brush-panel .brush-grid.five {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+  }
+
+  .decorate-screen .brush-panel .brush-btn {
+    min-height: 52px;
+    padding: 6px 0;
+    font-size: 12px;
+    border-radius: 15px;
+  }
+
+  .decorate-screen .brush-panel .size-row {
+    margin: 12px 0 4px;
+    font-size: 12px;
+  }
+
+  .decorate-screen .brush-panel .size-row b {
+    font-size: 12px;
+  }
+
+  .decorate-screen .brush-panel .stamp-row {
+    gap: 7px;
+  }
+
+  .decorate-screen .brush-panel .stamp-btn {
+    min-height: 44px;
+    padding: 6px 0;
+    font-size: 13px;
+    border-radius: 14px;
+  }
+
+  .decorate-screen .brush-panel .relief-toggle {
+    min-height: 44px;
+    padding: 8px 12px;
+    font-size: 13px;
+  }
+
+  .decorate-screen .brush-panel .deco-actions {
+    gap: 7px;
+  }
+
+  .decorate-screen .brush-panel .deco-actions .mini-btn {
+    min-height: 46px;
+    font-size: 14px;
+  }
+
+  /* ---------- 烧窑：顶部仪表 + 底部控制面板（始终可见） ---------- */
+  .kiln-screen .kiln-chart {
+    display: none;
+  }
+
+  .kiln-screen .kiln-gauge {
+    display: block;
+    position: fixed;
+    top: calc(var(--safe-top) + 72px);
+    right: max(12px, var(--safe-right));
+    left: auto;
+    bottom: auto;
+    width: 146px;
+    padding: 10px 10px 8px;
+    border-radius: 24px;
+    text-align: center;
+    z-index: 18;
+  }
+
+  .kiln-screen .kiln-gauge .gauge-ring {
+    width: 88px;
+    height: 88px;
+  }
+
+  .kiln-screen .kiln-gauge .gauge-value b {
+    font-size: 30px;
+  }
+
+  .kiln-screen .kiln-gauge .gauge-value span {
+    font-size: 8px;
+    letter-spacing: 0.1em;
+  }
+
+  .kiln-screen .kiln-gauge .gauge-target {
+    margin-top: 5px;
+    font-size: 10px;
+    letter-spacing: 0.04em;
+  }
+
+  .kiln-screen .kiln-gauge .kiln-facts {
+    margin-top: 8px;
+    padding-top: 8px;
+  }
+
+  .kiln-screen .kiln-gauge .kiln-facts span {
+    font-size: 8px;
+    letter-spacing: 0.04em;
+  }
+
+  .kiln-screen .kiln-gauge .kiln-facts b {
+    font-size: 14px;
+  }
+
+  .kiln-screen .kiln-controls {
+    display: block;
+    position: fixed;
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    width: auto;
+    max-height: 48dvh;
+    overflow-y: auto;
+    z-index: 26;
+    padding: 14px 16px 16px;
+    border-radius: 30px;
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .kiln-screen .kiln-controls .panel-tip,
+  .kiln-screen .kiln-progress {
+    display: none;
+  }
+
+  .kiln-screen .kiln-controls .kiln-msg {
+    margin-bottom: 10px;
+    gap: 8px;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .kiln-screen .kiln-controls .kiln-msg .hint-seal {
+    width: 28px;
+    height: 28px;
+    font-size: 13px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-types {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
+    margin-bottom: 10px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-type {
+    min-height: 64px;
+    padding: 8px 6px;
+    border-radius: 16px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-type strong {
+    font-size: 15px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-type span {
+    font-size: 9px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-type-note {
+    margin-bottom: 10px;
+    font-size: 12px;
+    line-height: 1.55;
+  }
+
+  .kiln-screen .kiln-controls .stoke-btn {
+    min-height: 64px;
+    padding: 12px;
+    font-size: 19px;
+    border-radius: 22px;
+  }
+
+  .kiln-screen .kiln-controls .air-row {
+    margin: 10px 0;
+    font-size: 13px;
+  }
+
+  .kiln-screen .kiln-controls .air-row b {
+    font-size: 12px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-btns {
+    gap: 8px;
+  }
+
+  .kiln-screen .kiln-controls .seal-btn {
+    min-height: 48px;
+    font-size: 13px;
+    border-radius: 16px;
+  }
+
+  .kiln-screen .kiln-controls .kiln-btns .mini-btn {
+    min-height: 48px;
+    font-size: 14px;
+  }
+
+  .kiln-screen .kiln-controls > .primary-btn {
+    margin-top: 2px;
+    min-height: 52px;
+    font-size: 16px;
+  }
+
+  /* ---------- 开窑：上方视角按钮 + 评分卡 + 底部操作 + 详情面板 ---------- */
+  .reveal-screen .reveal-view-row {
+    display: flex;
+    left: max(16px, var(--safe-left));
+    top: calc(var(--safe-top) + 122px);
+    padding: 4px;
+    gap: 6px;
+    border-radius: 999px;
+  }
+
+  .reveal-screen .reveal-view-row > span {
+    display: none;
+  }
+
+  .reveal-screen .reveal-view-row .mini-btn {
+    min-height: 44px;
+    padding: 0 14px;
+    border-radius: 999px;
+    font-size: 13px;
+  }
+
+  .reveal-screen .reveal-grade {
+    left: max(12px, var(--safe-left));
+    right: max(12px, var(--safe-right));
+    top: auto;
+    bottom: calc(var(--safe-bottom) + 128px);
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr);
+    align-items: center;
+    column-gap: 12px;
+    row-gap: 8px;
+    padding: 14px 16px 12px;
+    border-radius: 28px;
+    background: var(--glass);
+    border: 1px solid var(--glass-line);
+    box-shadow: var(--glass-shadow);
+    backdrop-filter: blur(28px) saturate(1.35);
+    -webkit-backdrop-filter: blur(28px) saturate(1.35);
+    z-index: 15;
+  }
+
+  .reveal-screen .reveal-grade .reveal-seal {
+    width: 66px;
+    height: 66px;
+    border-radius: 18px;
+  }
+
+  .reveal-screen .reveal-grade .reveal-seal span {
+    font-size: 36px;
+  }
+
+  .reveal-screen .reveal-grade .reveal-seal span.is-plus {
+    font-size: 27px;
+  }
+
+  .reveal-screen .reveal-grade .reveal-score b {
+    font-size: 46px;
+  }
+
+  .reveal-screen .reveal-grade .reveal-score em {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+
+  .reveal-screen .reveal-grade .reveal-outcome {
+    grid-column: 1 / -1;
+    position: static;
+    width: auto;
+    max-width: none;
+    margin-top: 0;
+    font-size: 13px;
+    line-height: 1.55;
+  }
+
+  .reveal-screen .reveal-grade .defect-row {
+    grid-column: 1 / -1;
+    gap: 5px;
+  }
+
+  .reveal-screen .reveal-grade .defect-chip {
+    padding: 5px 9px;
+    font-size: 11px;
+  }
+
+  .reveal-screen .reveal-actions {
+    left: max(10px, var(--safe-left));
+    right: max(10px, var(--safe-right));
+    bottom: calc(var(--safe-bottom) + 10px);
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    align-items: stretch;
+    z-index: 16;
+  }
+
+  .reveal-screen .reveal-actions .ghost-btn {
+    min-height: 46px;
+    padding: 0 6px;
+    font-size: 13px;
+    letter-spacing: 0.02em;
+    white-space: nowrap;
+  }
+
+  .reveal-screen .reveal-actions .primary-btn {
+    grid-column: 1 / -1;
+    min-height: 52px;
+    padding: 10px 14px;
+    font-size: 16px;
+    letter-spacing: 0.16em;
+  }
+
+  .reveal-screen .reveal-photo,
+  .reveal-screen .reveal-epilogue {
+    display: none;
+  }
+
+  /* ---------- 图鉴 / 引导 / 弹窗 / 设置：iOS 底部面板 ---------- */
+  .modal-layer,
+  .codex-layer,
+  .guide-layer {
+    padding: 0;
+    place-items: end center;
+  }
+
+  .modal-card,
+  .settings-modal,
+  .codex,
+  .guide-card {
+    width: 100%;
+    max-width: 100%;
+    max-height: 92dvh;
+    border-radius: 30px 30px 0 0;
+    padding: 28px 18px calc(18px + var(--safe-bottom));
+    overscroll-behavior: contain;
+    -webkit-overflow-scrolling: touch;
+    animation: modalIn 0.45s var(--spring);
+  }
+
+  .modal-card::before,
+  .codex::before {
+    inset: 8px 8px 0;
+    border-radius: 22px 22px 0 0;
+  }
+
+  .modal-title {
+    font-size: 26px;
+  }
+
+  .modal-kicker {
+    font-size: 10px;
+    letter-spacing: 0.18em;
+  }
+
+  .mix-desc,
+  .notes p {
+    font-size: 13px;
+    line-height: 1.65;
+  }
+
+  .modal-foot {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .modal-foot .primary-btn,
+  .modal-foot .ghost-btn {
+    min-height: 48px;
+  }
+
+  .seal-edit-row {
+    gap: 12px;
+  }
+
+  .seal-input {
+    padding: 10px 13px;
+    font-size: 20px;
+  }
+
+  .seal-preview {
+    width: 96px;
+    height: 96px;
+  }
+
+  .deco-preview {
+    flex-direction: column;
+    gap: 14px;
+  }
+
+  .deco-preview img {
+    width: 100%;
+    height: 190px;
+    border-radius: 18px;
+  }
+
+  .settings-grid {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    margin: 12px 0 8px;
+  }
+
+  .settings-option {
+    min-height: 44px;
+    padding: 12px;
+  }
+
+  .settings-option strong {
+    font-size: 17px;
+  }
+
+  .settings-option em,
+  .settings-option p {
+    font-size: 11px;
+  }
+
+  .settings-window-row {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 10px;
+    margin-top: 12px;
+    padding-top: 12px;
+  }
+
+  .settings-window-row span {
+    font-size: 12px;
+    line-height: 1.6;
+  }
+
+  .theme-option {
+    min-height: 64px;
+    padding: 10px 12px;
+  }
+
+  .codex-head {
+    flex-direction: column;
+    gap: 12px;
+    padding-bottom: 16px;
+  }
+
+  .codex-head h2 {
+    font-size: 30px;
+  }
+
+  .codex-grid {
+    gap: 10px;
+    padding: 16px 0;
+  }
+
+  .codex-card {
+    padding: 18px;
+  }
+
+  .close-btn {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+  }
+
+  .guide-card {
+    padding: 24px 18px calc(18px + var(--safe-bottom));
+  }
+
+  .guide-card h3 {
+    font-size: 24px;
+  }
+
+  .guide-sub {
+    font-size: 13px;
+  }
+
+  .guide-steps {
+    margin-top: 14px;
+    gap: 9px;
+  }
+
+  .guide-steps li {
+    padding: 10px;
+    gap: 10px;
+  }
+
+  .guide-text {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .guide-submit,
+  .guide-next {
+    min-height: 48px;
+  }
+
+  /* ---------- 展馆：两列作品 + 44pt 标签 ---------- */
+  .gallery-screen {
+    padding: calc(var(--safe-top) + 80px) max(16px, var(--safe-left)) calc(var(--safe-bottom) + 28px)
+      max(16px, var(--safe-right));
+  }
+
+  .gallery-head {
+    gap: 12px;
+    padding-bottom: 16px;
+    margin-bottom: 16px;
+  }
+
+  .gallery-head h2 {
+    font-size: 32px;
+    letter-spacing: 0.16em;
+  }
+
+  .gallery-head p {
+    font-size: 13px;
+  }
+
+  .gallery-actions {
+    width: 100%;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .gallery-actions .chip {
+    min-height: 44px;
+    padding: 0 16px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 14px;
+  }
+
+  .gallery-actions .primary-btn {
+    min-height: 48px;
+    margin-left: auto;
+    padding: 8px 18px;
+    font-size: 15px;
+    letter-spacing: 0.08em;
+  }
+
+  .work-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
+
+  .work-meta {
+    padding: 12px;
+  }
+
+  .work-meta h3 {
+    font-size: 15px;
+  }
+
+  .work-meta > div {
+    font-size: 12px;
+  }
+
+  .work-grade {
+    width: 34px;
+    height: 34px;
+    font-size: 15px;
+  }
+
+  .work-grade.grade-S\+ {
+    width: 38px;
+    font-size: 10px;
+  }
+
+  /* ---------- 序章：安全区对话 ---------- */
+  .story-head {
+    top: calc(var(--safe-top) + 82px);
+    left: max(16px, var(--safe-left));
+    gap: 12px;
+  }
+
+  .story-chapter {
+    width: 48px;
+    height: 48px;
+    font-size: 24px;
+    border-radius: 16px;
+  }
+
+  .story-head h2 {
+    font-size: 30px;
+    letter-spacing: 0.12em;
+    line-height: 1.2;
+  }
+
+  .story-head p {
+    margin-top: 6px;
+    font-size: 11px;
+    letter-spacing: 0.12em;
+  }
+
+  .story-quote {
+    display: none;
+  }
+
+  .skip-btn {
+    top: calc(var(--safe-top) + 18px);
+    right: max(18px, var(--safe-right));
+    min-height: 44px;
+    padding: 0 8px;
+    font-size: 13px;
+  }
+
+  .story-screen .dialogue {
+    width: calc(100vw - 20px);
+    bottom: calc(var(--safe-bottom) + 10px);
+    padding: 18px 18px 14px;
+    border-radius: 26px;
+  }
+
+  .dialogue-text {
+    min-height: 86px;
+    font-size: 16px;
+    line-height: 1.8;
+  }
+
+  .dialogue-title {
+    font-size: 22px;
+  }
+
+  .dialogue-foot {
+    margin-top: 10px;
+    padding-top: 10px;
+  }
+
+  .intro-layer {
+    padding-bottom: calc(var(--safe-bottom) + 10px);
+  }
+
+  .intro-dialogue {
+    width: calc(100vw - 20px);
+    border-radius: 26px;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 烧窑：深色窑棚上的小标题用深色玻璃片，保证可读性 */
+  .kiln-screen .stage-heading {
+    top: calc(var(--safe-top) + 70px);
+    left: max(12px, var(--safe-left));
+    padding: 7px 12px 9px;
+    border-radius: 20px;
+    background: rgba(12, 9, 7, 0.56);
+    border: 1px solid rgba(255, 238, 205, 0.16);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+    backdrop-filter: blur(20px) saturate(1.3);
+    -webkit-backdrop-filter: blur(20px) saturate(1.3);
+    z-index: 17;
+  }
+
+  .kiln-screen .stage-heading .kicker {
+    margin-bottom: 1px;
+    font-size: 9px;
+    color: var(--gold-soft);
+  }
+
+  .kiln-screen .stage-heading h2,
+  html[data-theme="light"] .kiln-screen .stage-heading h2 {
+    font-size: 26px;
+    letter-spacing: 0.1em;
+    color: #f1e6d2;
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+  }
+
+  html[data-theme="light"] .kiln-screen .stage-heading {
+    background: rgba(12, 9, 7, 0.56);
+    border-color: rgba(255, 238, 205, 0.16);
+    box-shadow: 0 14px 32px rgba(0, 0, 0, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.12);
+  }
+
+  html[data-theme="light"] .kiln-screen .stage-heading .kicker {
+    color: var(--gold-soft);
+  }
+
+  /* 手机横屏控件里不显示“空格”键提示 */
+  .kiln-screen .kiln-controls .stoke-btn span {
+    display: none;
+  }
+
+  .kiln-screen .kiln-controls .stoke-btn {
+    gap: 0;
+  }
+
+  /* 图鉴关闭按钮固定在标题右上 */
+  .codex-head {
+    position: relative;
+    flex-direction: row;
+    align-items: flex-start;
+    padding-right: 58px;
+  }
+
+  .codex-head .close-btn {
+    position: absolute;
+    top: 0;
+    right: 0;
+  }
+
+  /* 择釉：两列卡片，紧凑尺寸 */
+  .glaze-screen {
+    padding: calc(var(--safe-top) + 80px) max(16px, var(--safe-left)) calc(var(--safe-bottom) + 28px)
+      max(16px, var(--safe-right));
+  }
+
+  .glaze-head {
+    margin-bottom: 18px;
+  }
+
+  .glaze-head h2 {
+    font-size: 30px;
+    letter-spacing: 0.14em;
+  }
+
+  .glaze-head p {
+    margin-top: 6px;
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
+  .glaze-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .glaze-card {
+    padding: 12px 12px 16px;
+    border-radius: 24px;
+  }
+
+  .glaze-card::after {
+    inset: 5px;
+    border-radius: 19px;
+  }
+
+  .glaze-swatch {
+    height: 84px;
+    margin-bottom: 12px;
+    border-radius: 14px;
+  }
+
+  .glaze-card strong {
+    font-family: var(--font-serif);
+    font-size: 18px;
+    letter-spacing: 0.1em;
+  }
+
+  .glaze-card em {
+    margin-top: 3px;
+    font-size: 10px;
+    letter-spacing: 0.08em;
+  }
+
+  .glaze-card p {
+    margin-top: 6px;
+    font-size: 11.5px;
+    line-height: 1.5;
+  }
+
+  .glaze-warning {
+    font-size: 13px;
+    line-height: 1.6;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 避免中文副标题在窄屏 / SE 上出现单字孤行 */
+  .title-sub br {
+    display: none;
+  }
+}
+
+@media (max-width: 600px) and (max-height: 700px) {
+  .title-overlay {
+    bottom: calc(var(--safe-bottom) + 8px);
+    padding-top: 14px;
+  }
+
+  .title-en {
+    display: none;
+  }
+
+  .title-kicker {
+    margin-bottom: 6px;
+    font-size: 9px;
+    line-height: 1.4;
+  }
+
+  .title-sub {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.65;
+  }
+
+  .title-start {
+    margin-top: 10px;
+    gap: 7px;
+  }
+
+  .title-overlay .primary-btn {
+    min-height: 48px;
+  }
+
+  .name-field {
+    padding: 6px 12px;
+  }
+
+  .title-links {
+    margin-top: 2px;
+  }
+}

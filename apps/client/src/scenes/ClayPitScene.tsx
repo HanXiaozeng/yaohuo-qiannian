@@ -421,6 +421,21 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
     window.addEventListener('pointerup', onPointerUp)
     cvs.style.cursor = 'grab'
 
+    // iPhone 竖屏：名称由底部土筐给出，隐藏 3D 名称牌并把四个土坑一起收进画面
+    const applyPhoneCamera = () => {
+      const narrow = window.innerWidth <= 600
+      const aspect = window.innerWidth / Math.max(1, window.innerHeight)
+      camera.zoom = narrow ? Math.max(0.34, aspect / 1.35) : 1
+      camera.updateProjectionMatrix()
+      for (const site of sites) {
+        site.group.traverse((obj) => {
+          if (obj instanceof THREE.Sprite) obj.visible = !narrow
+        })
+      }
+    }
+    applyPhoneCamera()
+    window.addEventListener('resize', applyPhoneCamera)
+
     stage.addUpdate((dt, time) => {
       for (const site of sites) {
         if (site.burstLife > 0) {
@@ -455,6 +470,7 @@ export default function ClayPitScene({ dug, onDig, advanced = false }: Props) {
     })
 
     return () => {
+      window.removeEventListener('resize', applyPhoneCamera)
       disposeTheme()
       cvs.removeEventListener('pointermove', onPointerMove)
       cvs.removeEventListener('pointerdown', onPointerDown)

@@ -32,6 +32,7 @@ export default function WheelScreen() {
   const [snap, setSnap] = useState<WheelSnapshot | null>(null)
   const [result, setResult] = useState<FormResult | null>(null)
   const [zoom, setZoom] = useState(1)
+  const [sideOpen, setSideOpen] = useState(false)
   const [closing, setClosing] = useState(false)
   const apiRef = useRef<{ reset: () => void } | null>(null)
   const snapRef = useRef<WheelSnapshot | null>(null)
@@ -120,7 +121,11 @@ export default function WheelScreen() {
         </button>
       </div>
 
-      <aside className="panel wheel-side">
+      <aside className={`panel wheel-side ${sideOpen ? 'is-mobile-open' : ''}`}>
+        <div className="mobile-sheet-head">
+          <span>器型与细节</span>
+          <button className="mobile-sheet-close" onClick={() => setSideOpen(false)}>完成</button>
+        </div>
         <div className="form-tabs">
           {formList.map((f) => {
             const locked = !!f.advanced && !unlocked
@@ -189,6 +194,9 @@ export default function WheelScreen() {
           <span className="hint-seal">法</span>
           {activeTool.hint} 滚轮缩放，右键拖动平移，双击回正。
         </div>
+        <button className="mobile-action-btn" onClick={() => setSideOpen(true)} aria-expanded={sideOpen}>
+          器型
+        </button>
         <button className="primary-btn" onClick={finish}>
           定形 · 看坯
         </button>
@@ -236,6 +244,16 @@ export default function WheelScreen() {
           { keys: ['右键拖动'], text: '平移画面；双击画布回正。' },
           { keys: ['定形 · 看坯'], text: '先开口、修好器型，再定形。器型谱会显示红金虚线与你的坯的差距。' },
         ]}
+        touch={{
+          title: '拉坯 · 触控引导',
+          subtitle: '轮子转着，泥在手里长高。先看一遍，再上手。',
+          steps: [
+            { keys: ['1', '2', '3', '4'], text: '点按底部按钮切换：提拉 / 塑形 / 开口 / 修整。' },
+            { keys: ['单指拖动'], text: '提拉：上下拖；塑形、开口：在某高度左右拖；修整：小幅移动抹平。' },
+            { keys: ['器型'], text: '点按底部「器型」，查看器型谱、壁厚，并用 − / + 缩放视角。' },
+            { keys: ['定形 · 看坯'], text: '先开口、修好器型，再定形。器型谱会显示红金虚线与你的坯的差距。' },
+          ],
+        }}
       />
     </div>
   )

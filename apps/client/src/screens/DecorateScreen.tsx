@@ -44,6 +44,7 @@ export default function DecorateScreen() {
   const unlocked = sCount > 0
 
   const [brush, setBrush] = useState<BrushState>({ kind: 'line', size: 6 })
+  const [brushOpen, setBrushOpen] = useState(false)
   const [turning, setTurning] = useState(false)
   const [strokes, setStrokes] = useState(0)
   const [result, setResult] = useState<DecorationResult | null>(null)
@@ -107,6 +108,16 @@ export default function DecorateScreen() {
             { keys: ['堆刻'], text: '选「堆刻」落笔，或开启纹样「凹凸」，在釉下堆出摸得到的起伏；器底可盖自己的底款。' },
             { keys: ['右键拖动'], text: '全角度转瓶，滚轮缩放，双击回正；也可以点「看底款」翻到底面。' },
           ]}
+          touch={{
+            title: '绘瓷 · 触控引导',
+            subtitle: '单指落笔，底部工具栏转瓶。先在素坯上画，再到器底落款。',
+            steps: [
+              { keys: ['单指拖动'], text: '在瓶身上直接拖动落笔；勾线、分水、点染、描金、堆刻在底部「画笔」面板里切换。' },
+              { keys: ['画笔'], text: '点按「画笔」可调笔锋、纹样高度与大小、凹凸，并可撤销、落款、洗去。' },
+              { keys: ['转瓶'], text: '点按底部「转瓶」后再拖动可全角度旋转；点按「看底」翻到底面。' },
+              { keys: ['绘成 · 入窑'], text: '画完后点按底部按钮入窑。' },
+            ],
+          }}
         />
       </div>
     )
@@ -187,7 +198,11 @@ export default function DecorateScreen() {
         <p>{glaze.name} · {glaze.underglaze ? '钴料绘于素坯，罩釉入窑' : '釉色已定，金彩描饰'}</p>
       </div>
 
-      <aside className="panel brush-panel">
+      <aside className={`panel brush-panel ${brushOpen ? 'is-mobile-open' : ''}`}>
+        <div className="mobile-sheet-head">
+          <span>画笔与纹样</span>
+          <button className="mobile-sheet-close" onClick={() => setBrushOpen(false)}>完成</button>
+        </div>
         <div className="panel-head">
           <h3>笔</h3>
           <span className="panel-count">{strokes} 笔</span>
@@ -268,6 +283,42 @@ export default function DecorateScreen() {
         </div>
         <p className="panel-tip">左键在瓶身落笔；右键拖动全角度转瓶。</p>
       </aside>
+
+      <div className="mobile-deco-tools" role="toolbar" aria-label="绘瓷工具">
+        <button className="mobile-deco-tool" onClick={() => setBrushOpen(true)} aria-expanded={brushOpen}>
+          画笔
+        </button>
+        <button className="mobile-deco-tool" onClick={() => apiRef.current?.undo()}>
+          撤销
+        </button>
+        <button
+          className={`mobile-deco-tool ${turning ? 'is-active' : ''}`}
+          onClick={() => setTurning(!turning)}
+          aria-pressed={turning}
+        >
+          转瓶
+        </button>
+        <button
+          className={`mobile-deco-tool ${bottomView ? 'is-active' : ''}`}
+          onClick={() => {
+            const next = !bottomView
+            setBottomView(next)
+            apiRef.current?.view(next ? 'bottom' : 'front')
+          }}
+          aria-pressed={bottomView}
+        >
+          {bottomView ? '正面' : '看底'}
+        </button>
+        <button
+          className="mobile-deco-tool"
+          onClick={() => {
+            setSealOpen(true)
+            setSealText(sealText || nickname.slice(0, 2) || '御窑')
+          }}
+        >
+          落款
+        </button>
+      </div>
 
       <div className="stage-actions">
         <div className="tool-hint">
@@ -360,6 +411,16 @@ export default function DecorateScreen() {
           { keys: ['堆刻'], text: '选「堆刻」落笔，或开启纹样「凹凸」，在釉下堆出摸得到的起伏；器底可盖自己的底款。' },
           { keys: ['右键拖动'], text: '全角度转瓶，滚轮缩放，双击回正；也可以点「看底款」翻到底面。' },
         ]}
+        touch={{
+          title: '绘瓷 · 触控引导',
+          subtitle: '单指落笔，底部工具栏转瓶。先在素坯上画，再到器底落款。',
+          steps: [
+            { keys: ['单指拖动'], text: '在瓶身上直接拖动落笔；勾线、分水、点染、描金、堆刻在底部「画笔」面板里切换。' },
+            { keys: ['画笔'], text: '点按「画笔」可调笔锋、纹样高度与大小、凹凸，并可撤销、落款、洗去。' },
+            { keys: ['转瓶'], text: '点按底部「转瓶」后再拖动可全角度旋转；点按「看底」翻到底面。' },
+            { keys: ['绘成 · 入窑'], text: '画完后点按底部按钮入窑。' },
+          ],
+        }}
       />
     </div>
   )

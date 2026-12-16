@@ -240,6 +240,11 @@ export const useGame = create<RunState & RunActions>((set, get) => {
         /* ignore */
       }
       document.documentElement.dataset.theme = theme
+      try {
+        document.querySelector('meta[name="theme-color"]')?.setAttribute('content', theme === 'light' ? '#f2e9d5' : '#0b0908')
+      } catch {
+        /* ignore */
+      }
       set({ theme })
       try {
         window.dispatchEvent(new CustomEvent('yaohuo:theme', { detail: theme }))
