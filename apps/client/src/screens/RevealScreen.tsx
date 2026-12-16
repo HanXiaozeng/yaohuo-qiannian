@@ -50,7 +50,7 @@ export default function RevealScreen() {
     return finalScore(formResult, clay.score, firing, decoration)
   }, [formResult, firing, decoration, clay])
 
-  const grade = formResult && firing && decoration && clay ? finalGrade(formResult, clay.score, firing, decoration, overall) : 'C'
+  const grade = formResult && firing && decoration && clay ? finalGrade(overall) : 'C'
 
   useEffect(() => {
     if (!formResult || !firing || !decoration || !clay) return
@@ -156,7 +156,7 @@ export default function RevealScreen() {
 
       <div className={`reveal-grade ${showGrade ? 'is-in' : ''}`}>
         <div className="reveal-seal">
-          <span>{grade}</span>
+          <span className={grade === 'S+' ? 'is-plus' : undefined}>{grade}</span>
         </div>
         <div className="reveal-score">
           <b>{overall}</b>
@@ -206,7 +206,11 @@ export default function RevealScreen() {
           <span>峰值 <b>{firing.peak}°C</b></span>
         </div>
         <p className="reveal-unlock">
-          {sCount > 0 ? '进阶泥料、釉色、器型与窑炉已解锁' : '炼出 S 级后，解锁紫金土、釉里红、天青、甜白、天球瓶、葫芦瓶、赏瓶与气窑、电窑'}
+          {grade === 'S+'
+            ? 'S+ · 全部泥料、釉色、器型、窑炉与两套界面主题已解锁'
+            : sCount > 0
+              ? '进阶泥料、釉色、器型与窑炉已解锁；两套界面主题可在设置中切换'
+              : '炼出 S 级后，解锁紫金土、釉里红、天青、甜白、天球瓶、葫芦瓶、赏瓶、气窑、电窑，以及两套界面主题'}
         </p>
       </aside>
 
@@ -268,7 +272,7 @@ export default function RevealScreen() {
           { keys: ['左键拖动'], text: '全角度旋转查看瓷器；滚轮缩放，双击回正。' },
           { keys: ['看底款'], text: '翻到器底，看看自己落的那方印。' },
           { keys: ['存高清瓷照'], text: '导出 1600×1200 的高清照片；入藏展馆会使用更清晰的瓷照。' },
-          { keys: ['入藏展馆'], text: 'S 级作品会永久解锁进阶泥料、釉色、器型与气窑、电窑。' },
+          { keys: ['入藏展馆'], text: 'S 级作品会永久解锁进阶泥料、釉色、器型、气窑、电窑与两套界面主题；S+ 自动完全解锁。' },
         ]}
       />
     </div>

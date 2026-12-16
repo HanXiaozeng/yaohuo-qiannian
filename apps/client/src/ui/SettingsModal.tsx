@@ -39,21 +39,25 @@ export default function SettingsModal({ onClose, closing = false }: Props) {
   const setQuality = useGame((s) => s.setQuality)
   const theme = useGame((s) => s.theme)
   const setTheme = useGame((s) => s.setTheme)
+  const sCount = useGame((s) => s.sCount)
+  const themesUnlocked = sCount > 0
 
   return (
     <Modal onClose={onClose} closing={closing} className="settings-modal">
       <div className="modal-kicker">设置</div>
       <h3 className="modal-title">外观与画质</h3>
-      <p className="mix-desc">主题与画质会立即应用；窗口位置只在本次会话保留，刷新或重启后会回到原位。</p>
+      <p className="mix-desc">画质与已解锁的主题会立即应用；窗口位置只在本次会话保留，刷新或重启后会回到原位。</p>
 
       <div className="settings-section-label">界面主题</div>
-      <div className="theme-toggle" role="group" aria-label="界面主题">
+      <div className={`theme-toggle ${themesUnlocked ? '' : 'is-locked'}`} role="group" aria-label="界面主题">
         {themes.map((t) => (
           <button
             key={t.id}
-            className={`theme-option ${theme === t.id ? 'is-active' : ''}`}
+            className={`theme-option ${themesUnlocked && theme === t.id ? 'is-active' : ''} ${themesUnlocked ? '' : 'is-locked'}`}
             onClick={() => setTheme(t.id)}
-            aria-pressed={theme === t.id}
+            aria-pressed={themesUnlocked && theme === t.id}
+            disabled={!themesUnlocked}
+            title={themesUnlocked ? undefined : '炼出 S 级后解锁'}
           >
             <span className={`theme-swatch ${t.id}`}>
               <i />
@@ -67,6 +71,11 @@ export default function SettingsModal({ onClose, closing = false }: Props) {
           </button>
         ))}
       </div>
+      {themesUnlocked ? (
+        <p className="theme-lock-note">S 级已解锁：两套主题可随时切换；S+ 自动完全解锁。</p>
+      ) : (
+        <p className="theme-lock-note">炼出 S 级（90 分以上）后，解锁「窑火暗色 / 天光浅色」；当前为基础暗色外观。</p>
+      )}
 
       <div className="settings-section-label">画质</div>
       <div className="settings-grid">

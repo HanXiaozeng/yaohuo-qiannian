@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import DecorateScene, { type BrushKind, type BrushState, type DecorApi, type StampKind } from '../scenes/DecorateScene.tsx'
 import StageIntro from '../ui/StageIntro.tsx'
 import FirstGuide from '../ui/FirstGuide.tsx'
@@ -6,6 +6,7 @@ import Modal from '../ui/Modal.tsx'
 import { clamp, glazeList, glazes, stageStory } from '../game/data.ts'
 import { evaluateDecoration } from '../game/decoration.ts'
 import { useGame } from '../state/store.ts'
+import { sealPreviewDataUrl } from '../three/seal.ts'
 import type { DecorationResult, GlazeId } from '../game/types.ts'
 
 const brushes: Array<{ id: BrushKind; name: string; desc: string }> = [
@@ -21,6 +22,15 @@ const stamps: Array<{ id: StampKind; name: string }> = [
   { id: 'wave', name: '海水纹' },
   { id: 'cloud', name: '如意云' },
 ]
+
+function SealPreview({ text }: { text: string }) {
+  const src = useMemo(() => sealPreviewDataUrl(text), [text])
+  return (
+    <div className="seal-preview">
+      <img src={src} alt={`底款印章预览：${text}`} draggable={false} />
+    </div>
+  )
+}
 
 export default function DecorateScreen() {
   const glazeId = useGame((s) => s.glazeId)
@@ -78,7 +88,7 @@ export default function DecorateScreen() {
             )
           })}
         </div>
-        {sCount === 0 && <div className="glaze-warning quiet">初次炼制：先以基础釉色烧出一件 S 级瓷器，即可解锁釉里红、天青、甜白与更多器型。</div>}
+        {sCount === 0 && <div className="glaze-warning quiet">初次炼制：先以基础釉色烧出一件 S 级瓷器，即可解锁釉里红、天青、甜白、更多器型与两套界面主题。</div>}
         {!vessel && (
           <div className="glaze-warning">
             还没有坯体。<button className="link-btn" onClick={() => go('wheel')}>先去拉坯 →</button>
@@ -283,9 +293,7 @@ export default function DecorateScreen() {
               onChange={(e) => setSealText(e.target.value)}
               autoFocus
             />
-            <div className="seal-preview">
-              <span>{sealText.trim().slice(0, 4) || '印'}</span>
-            </div>
+            <SealPreview text={sealText.trim().slice(0, 4) || '印'} />
           </div>
           <div className="modal-foot">
             <button className="ghost-btn" onClick={closeSeal}>取消</button>

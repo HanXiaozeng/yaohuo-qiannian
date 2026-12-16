@@ -78,16 +78,16 @@ export default function KilnScreen() {
       setSim((prev) => {
         if (prev.phase !== 'firing') return prev
         const dtReal = 0.1
-        const dm = dtReal * 2.6
+        const dm = dtReal * 2.35
         const minute = Math.min(TOTAL, prev.minute + dm)
         const burn = Math.min(1.32, prev.fuel * (0.3 + prev.air * 0.95) * cfg.heat)
-        const loss = (prev.temp - 20) * 0.0043 * cfg.loss
-        const rate = burn * 11.5 - loss
+        const loss = (prev.temp - 20) * 0.0040 * cfg.loss
+        const rate = burn * 11.9 - loss
         let temp = Math.max(20, prev.temp + rate * dm)
-        let fuel = clamp(prev.fuel + (prev.stoking ? 0.8 : 0) * dtReal - 0.018 * dm * cfg.decay, 0, 1)
+        let fuel = clamp(prev.fuel + (prev.stoking ? 0.8 : 0) * dtReal - 0.016 * dm * cfg.decay, 0, 1)
 
         // 封窑退火：到温后自动贴合火路缓冷，不再考验手速
-        if (prev.sealed && minute > 210) {
+        if (prev.sealed && minute > 205) {
           const target = idealTempAt(minute)
           temp = temp + (target - temp) * Math.min(1, dm * 0.55)
           fuel = Math.max(0, fuel - dm * 0.08)

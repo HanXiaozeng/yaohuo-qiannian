@@ -186,20 +186,14 @@ export function finalScore(form: FormResult, clayScore: number, firing: FiringRe
   return Math.round(clamp(score, 0, 100))
 }
 
-/** 系统化定级：S 需要全流程都优秀，且没有明显缺陷 */
-export function finalGrade(form: FormResult, clayScore: number, firing: FiringResult, decoration: DecorationResult, score: number): Grade {
-  let g = gradeOf(score)
-  const worst = Math.max(0, ...(firing.defects ?? []).map((d) => d.severity))
-  if (g === 'S') {
-    const ok = form.score >= 84 && firing.score >= 84 && decoration.score >= 82 && clayScore >= 58 && worst < 0.32
-    if (!ok) g = 'A'
-  }
-  if (g === 'A' && worst >= 0.6) g = 'B'
-  return g
+/** 定级只看综合分：S+ 95+，S 90+，A 83+，B 66+ */
+export function finalGrade(score: number): Grade {
+  return gradeOf(score)
 }
 
 export function gradeOf(score: number): Grade {
-  if (score >= 93) return 'S'
+  if (score >= 95) return 'S+'
+  if (score >= 90) return 'S'
   if (score >= 83) return 'A'
   if (score >= 66) return 'B'
   return 'C'

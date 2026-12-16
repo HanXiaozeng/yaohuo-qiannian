@@ -65,7 +65,7 @@ interface WorkBody {
 
 const glazeIds = new Set(['qinghua', 'qingci', 'langyao', 'yingqing', 'jilan', 'youlihong', 'tianqing', 'tianbai'])
 const formIds = new Set(['meiping', 'yuhuchun', 'guan', 'tianqiu', 'hulu', 'shangping'])
-const grades = new Set(['S', 'A', 'B', 'C'])
+const grades = new Set(['S+', 'S', 'A', 'B', 'C'])
 
 app.post<{ Body: WorkBody }>('/api/works', async (req, reply) => {
   const playerId = verifyToken(req.headers.authorization?.replace(/^Bearer\s+/i, ''))

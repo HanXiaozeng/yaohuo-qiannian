@@ -5,6 +5,8 @@ import {
   blankVessel,
   evaluateFiring,
   evaluateForm,
+  finalGrade,
+  gradeOf,
   openVessel,
   raiseVessel,
   sampleProfile,
@@ -53,6 +55,7 @@ for (let i = 2; i < shaped.length - 2; i++) {
 rmse = Math.sqrt(rmse / count)
 console.log('  RMSE:', rmse.toFixed(3), 'shape:', Math.round(100 - rmse * 320))
 check('器型评分在合理区间', form.score > 0 && form.score <= 100, `${form.score} 分 ${form.grade} 级`)
+check('S 90 / S+ 95 评级阈值', gradeOf(90) === 'S' && gradeOf(94) === 'S' && gradeOf(95) === 'S+' && finalGrade(95) === 'S+', `90=${gradeOf(90)} 94=${gradeOf(94)} 95=${gradeOf(95)} 89=${gradeOf(89)}`)
 console.log(
   '  剖面统计：',
   `高 ${form.stats.height} 腹 ${form.stats.belly.toFixed(1)} 口径比 ${form.stats.mouthRatio.toFixed(2)} 壁 ${form.stats.wallMin.toFixed(2)} 起伏 ${form.stats.smoothness.toFixed(2)}`,

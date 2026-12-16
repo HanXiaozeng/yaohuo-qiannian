@@ -23,7 +23,7 @@ export type GlazeId =
   | 'tianbai'
 export type ClayId = 'kaolin' | 'stone' | 'glaze' | 'zijin'
 export type KilnId = 'wood' | 'gas' | 'electric'
-export type Grade = 'S' | 'A' | 'B' | 'C'
+export type Grade = 'S+' | 'S' | 'A' | 'B' | 'C'
 export type Quality = 'high' | 'balanced' | 'performance'
 export type Theme = 'dark' | 'light'
 

@@ -65,7 +65,11 @@ export function applyDevSeed() {
   const params = new URLSearchParams(location.search)
   const dev = params.get('dev')
   if (!dev) return
-  if (params.get('unlock')) useGame.setState({ sCount: 1 })
+  if (params.get('unlock')) {
+    useGame.setState({ sCount: 1 })
+    // 让 dev 预览也遵守主题解锁后的显示逻辑
+    useGame.getState().setTheme(useGame.getState().theme)
+  }
   const currentName = useGame.getState().nickname || '试窑人'
   if (useGame.getState().nickname !== currentName) useGame.getState().setNickname(currentName)
 
