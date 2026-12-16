@@ -75,7 +75,7 @@ export default function DecorateScreen() {
                 className={`glaze-card ${locked ? 'is-locked' : ''}`}
                 disabled={locked}
                 onClick={() => setGlaze(g.id)}
-                title={locked ? '炼制出 S 级瓷器后解锁' : g.note}
+                title={locked ? '炼制出 S 级及以上瓷器后解锁' : g.note}
               >
                 <span className="glaze-swatch" style={{ background: g.base }}>
                   <i style={{ background: g.pigment }} />
@@ -88,7 +88,7 @@ export default function DecorateScreen() {
             )
           })}
         </div>
-        {sCount === 0 && <div className="glaze-warning quiet">初次炼制：先以基础釉色烧出一件 S 级瓷器，即可解锁釉里红、天青、甜白、更多器型与两套界面主题。</div>}
+        {sCount === 0 && <div className="glaze-warning quiet">初次炼制：先以基础釉色烧出一件 S 级及以上瓷器，即可解锁釉里红、天青、甜白与更多器型。</div>}
         {!vessel && (
           <div className="glaze-warning">
             还没有坯体。<button className="link-btn" onClick={() => go('wheel')}>先去拉坯 →</button>

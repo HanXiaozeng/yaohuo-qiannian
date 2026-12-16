@@ -130,7 +130,7 @@ export default function WheelScreen() {
                 className={`form-tab ${f.id === formId ? 'is-active' : ''} ${locked ? 'is-locked' : ''} ${f.advanced ? 'is-advanced' : ''}`}
                 disabled={locked}
                 onClick={() => setForm(f.id)}
-                title={locked ? '炼制出 S 级瓷器后解锁' : f.brief}
+                title={locked ? '炼制出 S 级及以上瓷器后解锁' : f.brief}
               >
                 {f.name}
                 {locked && <i>S</i>}

@@ -42,7 +42,7 @@ export interface FormSpec {
   profile: Array<[number, number]>
   brief: string
   hint: string
-  /** 需要 S 级解锁 */
+  /** 需要 S 级及以上解锁 */
   advanced?: boolean
 }
 

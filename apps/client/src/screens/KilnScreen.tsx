@@ -283,7 +283,7 @@ export default function KilnScreen() {
                     className={`kiln-type ${kilnId === id ? 'is-active' : ''} ${locked ? 'is-locked' : ''}`}
                     disabled={locked}
                     onClick={() => setKilnId(id)}
-                    title={locked ? '炼制出 S 级瓷器后解锁' : def.note}
+                    title={locked ? '炼制出 S 级及以上瓷器后解锁' : def.note}
                   >
                     <strong>{def.name}</strong>
                     <span>{def.sub}</span>
@@ -391,7 +391,7 @@ export default function KilnScreen() {
         title="烧窑 · 鼠键引导"
         subtitle="看火路、添柴、鼓风；到温后封窑退火，火候就不会跑偏。"
         steps={[
-          { keys: ['点火'], text: '先选窑炉（S 级后可解锁气窑、电窑），再点火。' },
+          { keys: ['点火'], text: '先选窑炉（达到 S 级及以上后可解锁气窑、电窑），再点火。' },
           { keys: ['点按加柴', '空格'], text: '点击「加柴」或按空格切换添柴；柴多火旺。' },
           { keys: ['鼓风'], text: '拖动滑杆控制风量。高温段风太大，青花就会烧灰；太小，火又上不去。' },
           { keys: ['封窑退火'], text: '烧到 205 分钟后点「封窑退火」，余火会自动沿火路缓冷。最后点「开窑」。' },

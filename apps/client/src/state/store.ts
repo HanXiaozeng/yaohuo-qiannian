@@ -96,10 +96,7 @@ export const storedName = (typeof localStorage !== 'undefined' && localStorage.g
 const initialProfile = readProfile(storedName)
 const initialGuides = readGuides()
 const initialTheme = readTheme()
-// 主题与进阶内容都由 S 级解锁；未解锁时固定使用基础暗色外观。
-// 保留用户之前选过的主题偏好，等达到 S 级后再恢复。
-const initialVisibleTheme: Theme = initialProfile.sCount > 0 ? initialTheme : 'dark'
-if (typeof document !== 'undefined') document.documentElement.dataset.theme = initialVisibleTheme
+if (typeof document !== 'undefined') document.documentElement.dataset.theme = initialTheme
 
 interface RunState {
   stage: StageId
@@ -178,18 +175,6 @@ export const useGame = create<RunState & RunActions>((set, get) => {
     const s = get()
     writeProfile(s.nickname, { seen: s.introSeen, guides: s.guidesSeen, sCount: s.sCount })
   }
-  const visibleTheme = (theme: Theme, sCount: number): Theme => (sCount > 0 ? theme : 'dark')
-  const applyVisibleTheme = (next: Theme) => {
-    if (typeof document === 'undefined') return
-    const current = document.documentElement.dataset.theme === 'light' ? 'light' : 'dark'
-    if (current === next) return
-    document.documentElement.dataset.theme = next
-    try {
-      window.dispatchEvent(new CustomEvent('yaohuo:theme', { detail: next }))
-    } catch {
-      /* ignore */
-    }
-  }
   return {
     ...initialRun,
     go: (stage) => set({ stage }),
@@ -197,7 +182,6 @@ export const useGame = create<RunState & RunActions>((set, get) => {
       localStorage.setItem('yaohuo.nickname', nickname)
       const p = readProfile(nickname)
       set({ nickname, introSeen: p.seen, sCount: p.sCount })
-      applyVisibleTheme(visibleTheme(get().theme, p.sCount))
     },
     setPlayer: (player) => set({ player }),
     dig: (id) =>
@@ -225,9 +209,6 @@ export const useGame = create<RunState & RunActions>((set, get) => {
         writeProfile(s.nickname, { seen: s.introSeen, guides: s.guidesSeen, sCount })
       }
       set({ final, sCount })
-      if (sCount !== s.sCount) {
-        applyVisibleTheme(visibleTheme(get().theme, sCount))
-      }
     },
     openCodex: (codexOpen) => set({ codexOpen }),
     markIntro: (k) => {
@@ -253,15 +234,18 @@ export const useGame = create<RunState & RunActions>((set, get) => {
       }
     },
     setTheme: (theme) => {
-      // 两套主题都要在达到 S 级后才能切换；未解锁时保留基础暗色。
-      if (get().sCount <= 0) return
       try {
         localStorage.setItem(themeKey, theme)
       } catch {
         /* ignore */
       }
+      document.documentElement.dataset.theme = theme
       set({ theme })
-      applyVisibleTheme(theme)
+      try {
+        window.dispatchEvent(new CustomEvent('yaohuo:theme', { detail: theme }))
+      } catch {
+        /* ignore */
+      }
     },
     setKilnId: (kilnId) => set({ kilnId }),
     toggleMute: () => set((s) => ({ muted: !s.muted })),
