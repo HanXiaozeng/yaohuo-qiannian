@@ -4,6 +4,7 @@ import StageIntro from '../ui/StageIntro.tsx'
 import Modal from '../ui/Modal.tsx'
 import FirstGuide from '../ui/FirstGuide.tsx'
 import FormCompare from '../ui/FormCompare.tsx'
+import { useMobileSheet } from '../ui/useMobileSheet.ts'
 import { formList, formSpecs, stageStory } from '../game/data.ts'
 import { evaluateForm } from '../game/vessel.ts'
 import { useGame } from '../state/store.ts'
@@ -32,7 +33,7 @@ export default function WheelScreen() {
   const [snap, setSnap] = useState<WheelSnapshot | null>(null)
   const [result, setResult] = useState<FormResult | null>(null)
   const [zoom, setZoom] = useState(1)
-  const [sideOpen, setSideOpen] = useState(false)
+  const sheet = useMobileSheet()
   const [closing, setClosing] = useState(false)
   const apiRef = useRef<{ reset: () => void } | null>(null)
   const snapRef = useRef<WheelSnapshot | null>(null)
@@ -121,10 +122,14 @@ export default function WheelScreen() {
         </button>
       </div>
 
-      <aside className={`panel wheel-side ${sideOpen ? 'is-mobile-open' : ''}`}>
+      {sheet.open && (
+        <div className={`mobile-sheet-scrim ${sheet.closing ? 'is-closing' : ''}`} onClick={sheet.hide} aria-hidden="true" />
+      )}
+
+      <aside className={`panel wheel-side ${sheet.open ? 'is-mobile-open' : ''} ${sheet.closing ? 'is-closing' : ''}`}>
         <div className="mobile-sheet-head">
           <span>器型与细节</span>
-          <button className="mobile-sheet-close" onClick={() => setSideOpen(false)}>完成</button>
+          <button className="mobile-sheet-close" onClick={sheet.hide}>完成</button>
         </div>
         <div className="form-tabs">
           {formList.map((f) => {
@@ -194,7 +199,7 @@ export default function WheelScreen() {
           <span className="hint-seal">法</span>
           {activeTool.hint} 滚轮缩放，右键拖动平移，双击回正。
         </div>
-        <button className="mobile-action-btn" onClick={() => setSideOpen(true)} aria-expanded={sideOpen}>
+        <button className="mobile-action-btn" onClick={sheet.show} aria-expanded={sheet.open}>
           器型
         </button>
         <button className="primary-btn" onClick={finish}>

@@ -11,6 +11,20 @@ export function resetDraggedUI() {
     el.style.translate = ''
   })
 }
+// iPhone 触屏上这些是“大窗口 / 大面板”，固定不动；工具条、标题等小控件仍可拖动。
+const TOUCH_FIXED_SELECTOR = [
+  '.panel',
+  '.modal-card',
+  '.settings-modal',
+  '.codex',
+  '.guide-card',
+  '.dialogue',
+  '.glaze-head',
+  '.clay-dock',
+  '.reveal-grade',
+  '.reveal-photo',
+].join(',')
+
 const SELECTOR = [
   '.panel',
   '.modal-card',
@@ -96,6 +110,12 @@ export function useDraggableUI() {
       const layer = target.closest<HTMLElement>('[data-drag-layer]')
       if (!layer) return
       if (interactive(target)) return
+      const touch =
+        e.pointerType === 'touch' ||
+        e.pointerType === 'pen' ||
+        window.matchMedia('(pointer: coarse)').matches ||
+        window.matchMedia('(max-width: 600px)').matches
+      if (touch && (layer.matches(TOUCH_FIXED_SELECTOR) || layer.scrollHeight > layer.clientHeight + 2)) return
       // 允许在画布之外拖动浮层；dialogue 由整张卡或握把拖动
       const key = layer.dataset.dragKey
       if (!key) return

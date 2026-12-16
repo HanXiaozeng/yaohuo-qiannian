@@ -6479,6 +6479,7 @@ html[data-theme="light"] .drag-grip {
    液态玻璃提高不透明度与对比度，底部用 iOS 式玻璃面板承载控制。
    ========================================================================== */
 
+.mobile-sheet-scrim,
 .mobile-sheet-head,
 .mobile-sheet-close,
 .mobile-action-btn,
@@ -6496,7 +6497,12 @@ html[data-theme="light"] .drag-grip {
   }
 
   .app {
-    height: 100dvh;
+    position: fixed;
+    top: var(--app-top, 0px);
+    left: 0;
+    right: 0;
+    height: var(--app-height, 100dvh);
+    transform: translateZ(0);
     font-size: 16px;
   }
 
@@ -6615,7 +6621,7 @@ html[data-theme="light"] .drag-grip {
     right: max(12px, var(--safe-right));
     bottom: calc(var(--safe-bottom) + 10px);
     max-width: none;
-    max-height: calc(100dvh - var(--safe-top) - 110px);
+    max-height: calc(var(--app-height, 100dvh) - var(--safe-top) - 110px);
     overflow-y: auto;
     transform: none;
     animation: none;
@@ -7005,7 +7011,7 @@ html[data-theme="light"] .drag-grip {
     bottom: calc(var(--safe-bottom) + 10px);
     width: auto;
     max-width: none;
-    max-height: min(72dvh, 640px);
+    max-height: min(calc(var(--app-height, 100dvh) * 0.72), 640px);
     overflow-y: auto;
     z-index: 60;
     padding: 16px 16px 18px;
@@ -7252,7 +7258,7 @@ html[data-theme="light"] .drag-grip {
     right: max(10px, var(--safe-right));
     bottom: calc(var(--safe-bottom) + 10px);
     width: auto;
-    max-height: 48dvh;
+    max-height: calc(var(--app-height, 100dvh) * 0.48);
     overflow-y: auto;
     z-index: 26;
     padding: 14px 16px 16px;
@@ -7472,7 +7478,7 @@ html[data-theme="light"] .drag-grip {
   .guide-card {
     width: 100%;
     max-width: 100%;
-    max-height: 92dvh;
+    max-height: calc(var(--app-height, 100dvh) * 0.92);
     border-radius: 30px 30px 0 0;
     padding: 28px 18px calc(18px + var(--safe-bottom));
     overscroll-behavior: contain;
@@ -7968,9 +7974,9 @@ html[data-theme="light"] .drag-grip {
     bottom: calc(var(--safe-bottom) + 10px);
     width: auto;
     max-width: none;
-    max-height: min(70dvh, 620px);
+    max-height: min(calc(var(--app-height, 100dvh) * 0.7), 620px);
     overflow-y: auto;
-    z-index: 27;
+    z-index: 60;
     padding: 16px 16px 18px;
     border-radius: 32px;
     overscroll-behavior: contain;
@@ -7982,5 +7988,86 @@ html[data-theme="light"] .drag-grip {
 @media (max-width: 600px) {
   .kiln-screen .kiln-chart.is-mobile-open .panel-head {
     display: none;
+  }
+}
+
+/* ==========================================================================
+   手机底部面板：背景遮罩 / 关闭动画 / 更实的玻璃材质
+   这些面板都是触屏上的大窗口，拖动由 useDraggableUI 在触屏上禁用；
+   关闭时先播放退出动画，再由 useMobileSheet 卸载。
+   ========================================================================== */
+
+@keyframes mobileSheetOut {
+  to {
+    opacity: 0;
+    transform: translateY(28px) scale(0.985);
+  }
+}
+
+@media (max-width: 600px) {
+  .mobile-sheet-scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 59;
+    background: rgba(4, 3, 3, 0.52);
+    animation: fadeIn 0.26s var(--ease-out);
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  .mobile-sheet-scrim.is-closing {
+    animation: scrimOut 0.2s var(--ease-out) forwards;
+  }
+
+  html[data-theme="light"] .mobile-sheet-scrim {
+    background: rgba(38, 29, 17, 0.24);
+  }
+
+  .wheel-screen .wheel-side.is-mobile-open,
+  .decorate-screen .brush-panel.is-mobile-open,
+  .reveal-screen .reveal-info.is-mobile-open,
+  .kiln-screen .kiln-chart.is-mobile-open {
+    background: linear-gradient(160deg, #1b150f 0%, #0c0907 100%);
+    border-color: rgba(255, 238, 205, 0.18);
+    box-shadow: 0 26px 84px rgba(0, 0, 0, 0.62), inset 0 1px 0 rgba(255, 255, 255, 0.16);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    touch-action: pan-y;
+  }
+
+  html[data-theme="light"] .wheel-screen .wheel-side.is-mobile-open,
+  html[data-theme="light"] .decorate-screen .brush-panel.is-mobile-open,
+  html[data-theme="light"] .reveal-screen .reveal-info.is-mobile-open,
+  html[data-theme="light"] .kiln-screen .kiln-chart.is-mobile-open {
+    background: linear-gradient(160deg, #fffdf7 0%, #f3ecdd 100%);
+    border-color: rgba(125, 97, 54, 0.22);
+    box-shadow: 0 24px 72px rgba(84, 63, 33, 0.2), inset 0 1px 0 rgba(255, 255, 255, 0.86);
+  }
+
+  .wheel-screen .wheel-side.is-mobile-open.is-closing,
+  .decorate-screen .brush-panel.is-mobile-open.is-closing,
+  .reveal-screen .reveal-info.is-mobile-open.is-closing,
+  .kiln-screen .kiln-chart.is-mobile-open.is-closing {
+    animation: mobileSheetOut 0.24s var(--ease-out) forwards;
+    pointer-events: none;
+  }
+
+  /* 小控件保留拖移：禁止浏览器把手势抢去做滚动，让 pointermove 能持续收到 */
+  .tool-rail,
+  .stage-actions,
+  .reveal-actions,
+  .reveal-view-row {
+    touch-action: none;
+  }
+}
+
+@media (max-width: 600px) {
+  /* 大玻璃面板不再叠加面板高光圆斑：浅色主题下它会变成一大块白雾，压住内容 */
+  .wheel-screen .wheel-side.is-mobile-open::before,
+  .decorate-screen .brush-panel.is-mobile-open::before,
+  .reveal-screen .reveal-info.is-mobile-open::before,
+  .kiln-screen .kiln-chart.is-mobile-open::before {
+    background: none;
+    opacity: 0;
   }
 }

@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import KilnScene from '../scenes/KilnScene.tsx'
 import StageIntro from '../ui/StageIntro.tsx'
 import Modal from '../ui/Modal.tsx'
+import { useMobileSheet } from '../ui/useMobileSheet.ts'
 import FirstGuide from '../ui/FirstGuide.tsx'
 import { glazes, kilnDefs, kilnList, stageStory } from '../game/data.ts'
 import { IDEAL_CURVE, evaluateFiring, idealTempAt } from '../game/vessel.ts'
@@ -64,7 +65,7 @@ export default function KilnScreen() {
   const kilnId = useGame((s) => s.kilnId)
   const setKilnId = useGame((s) => s.setKilnId)
   const [sim, setSim] = useState<Sim>(START)
-  const [chartOpen, setChartOpen] = useState(false)
+  const sheet = useMobileSheet()
   const [result, setResult] = useState<FiringResult | null>(null)
   const simRef = useRef(sim)
   simRef.current = sim
@@ -237,15 +238,19 @@ export default function KilnScreen() {
             </b>
           </div>
         </div>
-        <button className="mini-btn mobile-only kiln-chart-toggle" onClick={() => setChartOpen(true)}>
+        <button className="mini-btn mobile-only kiln-chart-toggle" onClick={sheet.show} aria-expanded={sheet.open}>
           火路图
         </button>
       </aside>
 
-      <aside className={`panel kiln-chart ${chartOpen ? 'is-mobile-open' : ''}`}>
+      {sheet.open && (
+        <div className={`mobile-sheet-scrim ${sheet.closing ? 'is-closing' : ''}`} onClick={sheet.hide} aria-hidden="true" />
+      )}
+
+      <aside className={`panel kiln-chart ${sheet.open ? 'is-mobile-open' : ''} ${sheet.closing ? 'is-closing' : ''}`}>
         <div className="mobile-sheet-head">
           <span>火路图</span>
-          <button className="mobile-sheet-close" onClick={() => setChartOpen(false)}>完成</button>
+          <button className="mobile-sheet-close" onClick={sheet.hide}>完成</button>
         </div>
         <div className="panel-head">
           <h3>火路图</h3>

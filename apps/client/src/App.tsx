@@ -11,11 +11,15 @@ import KilnScreen from './screens/KilnScreen.tsx'
 import RevealScreen from './screens/RevealScreen.tsx'
 import GalleryScreen from './screens/GalleryScreen.tsx'
 import { useDraggableUI } from './ui/useDraggableUI.ts'
+import { installAppViewport } from './ui/viewport.ts'
 
 export default function App() {
   const stage = useGame((s) => s.stage)
   const codexOpen = useGame((s) => s.codexOpen)
   useDraggableUI()
+
+  // iOS Safari：地址栏 / 标签栏 / 键盘变化时，把当前可视高度同步给 CSS。
+  useEffect(() => installAppViewport(), [])
 
   // 防止误触：禁用右键菜单、文字选择与复制；输入框仍可键入。
   // 右键拖动仍用于拉坯平移 / 绘瓷转瓶（只拦截浏览器菜单，不拦截 pointer 事件）。

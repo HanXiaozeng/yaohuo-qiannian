@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import RevealScene, { type RevealApi } from '../scenes/RevealScene.tsx'
 import StageIntro from '../ui/StageIntro.tsx'
 import FirstGuide from '../ui/FirstGuide.tsx'
+import { useMobileSheet } from '../ui/useMobileSheet.ts'
 import { glazes, formSpecs, kilnDefs, stageStory } from '../game/data.ts'
 import { finalGrade, finalScore } from '../game/vessel.ts'
 import { useGame } from '../state/store.ts'
@@ -38,7 +39,7 @@ export default function RevealScreen() {
   const [publishing, setPublishing] = useState(false)
   const [published, setPublished] = useState(false)
   const [showGrade, setShowGrade] = useState(false)
-  const [infoOpen, setInfoOpen] = useState(false)
+  const sheet = useMobileSheet()
   const [bottomView, setBottomView] = useState(false)
   const apiRef = useRef<RevealApi | null>(null)
   const captureRef = useRef<string | null>(null)
@@ -173,10 +174,14 @@ export default function RevealScreen() {
         </div>
       </div>
 
-      <aside className={`panel reveal-info ${infoOpen ? 'is-mobile-open' : ''}`}>
+      {sheet.open && (
+        <div className={`mobile-sheet-scrim ${sheet.closing ? 'is-closing' : ''}`} onClick={sheet.hide} aria-hidden="true" />
+      )}
+
+      <aside className={`panel reveal-info ${sheet.open ? 'is-mobile-open' : ''} ${sheet.closing ? 'is-closing' : ''}`}>
         <div className="mobile-sheet-head">
           <span>评分详情</span>
-          <button className="mobile-sheet-close" onClick={() => setInfoOpen(false)}>完成</button>
+          <button className="mobile-sheet-close" onClick={sheet.hide}>完成</button>
         </div>
         <h3>{title}</h3>
         <em className="reveal-author">窑工 · {nickname || '无名窑工'}</em>
@@ -236,7 +241,7 @@ export default function RevealScreen() {
         >
           {bottomView ? '回到正面' : '看底款'}
         </button>
-        <button className="mini-btn mobile-only" onClick={() => setInfoOpen(true)}>
+        <button className="mini-btn mobile-only" onClick={sheet.show} aria-expanded={sheet.open}>
           详情
         </button>
       </div>

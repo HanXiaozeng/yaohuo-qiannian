@@ -3,6 +3,7 @@ import DecorateScene, { type BrushKind, type BrushState, type DecorApi, type Sta
 import StageIntro from '../ui/StageIntro.tsx'
 import FirstGuide from '../ui/FirstGuide.tsx'
 import Modal from '../ui/Modal.tsx'
+import { useMobileSheet } from '../ui/useMobileSheet.ts'
 import { clamp, glazeList, glazes, stageStory } from '../game/data.ts'
 import { evaluateDecoration } from '../game/decoration.ts'
 import { useGame } from '../state/store.ts'
@@ -44,7 +45,7 @@ export default function DecorateScreen() {
   const unlocked = sCount > 0
 
   const [brush, setBrush] = useState<BrushState>({ kind: 'line', size: 6 })
-  const [brushOpen, setBrushOpen] = useState(false)
+  const sheet = useMobileSheet()
   const [turning, setTurning] = useState(false)
   const [strokes, setStrokes] = useState(0)
   const [result, setResult] = useState<DecorationResult | null>(null)
@@ -198,10 +199,14 @@ export default function DecorateScreen() {
         <p>{glaze.name} · {glaze.underglaze ? '钴料绘于素坯，罩釉入窑' : '釉色已定，金彩描饰'}</p>
       </div>
 
-      <aside className={`panel brush-panel ${brushOpen ? 'is-mobile-open' : ''}`}>
+      {sheet.open && (
+        <div className={`mobile-sheet-scrim ${sheet.closing ? 'is-closing' : ''}`} onClick={sheet.hide} aria-hidden="true" />
+      )}
+
+      <aside className={`panel brush-panel ${sheet.open ? 'is-mobile-open' : ''} ${sheet.closing ? 'is-closing' : ''}`}>
         <div className="mobile-sheet-head">
           <span>画笔与纹样</span>
-          <button className="mobile-sheet-close" onClick={() => setBrushOpen(false)}>完成</button>
+          <button className="mobile-sheet-close" onClick={sheet.hide}>完成</button>
         </div>
         <div className="panel-head">
           <h3>笔</h3>
@@ -285,7 +290,7 @@ export default function DecorateScreen() {
       </aside>
 
       <div className="mobile-deco-tools" role="toolbar" aria-label="绘瓷工具">
-        <button className="mobile-deco-tool" onClick={() => setBrushOpen(true)} aria-expanded={brushOpen}>
+        <button className="mobile-deco-tool" onClick={sheet.show} aria-expanded={sheet.open}>
           画笔
         </button>
         <button className="mobile-deco-tool" onClick={() => apiRef.current?.undo()}>
