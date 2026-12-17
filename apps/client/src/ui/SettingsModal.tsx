@@ -122,11 +122,11 @@ export default function SettingsModal({ onClose, closing = false }: Props) {
           <strong>窗口位置</strong>
           <span>
             {phone
-              ? '顶部工序栏固定；拉坯工具轨、取土栏等小控件仍可拖动。连续点按 3 次「复位全部窗口」进入开发者模式。'
-              : '拖动面板右上角握把即可移动；双击握把复位。顶部工序栏固定，不可拖动。连续点按 3 次「复位全部窗口」进入开发者模式。'}
+              ? '顶部工序栏固定；拉坯工具轨、取土栏等小控件仍可拖动。'
+              : '拖动面板右上角握把即可移动；双击握把复位。顶部工序栏固定，不可拖动。'}
           </span>
         </div>
-        <button className="ghost-btn" onClick={onResetWindows} title="复位窗口；连续点按 3 次进入开发者模式">
+        <button className="ghost-btn" onClick={onResetWindows} title="复位窗口">
           复位全部窗口
         </button>
       </div>
