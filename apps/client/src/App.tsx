@@ -12,6 +12,7 @@ import RevealScreen from './screens/RevealScreen.tsx'
 import GalleryScreen from './screens/GalleryScreen.tsx'
 import { useDraggableUI } from './ui/useDraggableUI.ts'
 import { installAppViewport } from './ui/viewport.ts'
+import { useAutoHideScrollbars } from './ui/useAutoHideScrollbars.ts'
 import DevLabels from './ui/DevLabels.tsx'
 
 export default function App() {
@@ -20,6 +21,7 @@ export default function App() {
   const galleryOpen = useGame((s) => s.galleryOpen)
   const devMode = useGame((s) => s.devMode)
   useDraggableUI()
+  useAutoHideScrollbars()
 
   // iOS Safari：地址栏 / 标签栏 / 键盘变化时，把当前可视高度同步给 CSS。
   useEffect(() => installAppViewport(), [])
