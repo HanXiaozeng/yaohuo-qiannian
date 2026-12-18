@@ -67,7 +67,6 @@ function prepare(el: HTMLElement, map: Record<string, { x: number; y: number }>)
   const grip = document.createElement('span')
   grip.className = 'drag-grip'
   grip.dataset.dragHandle = '1'
-  grip.title = '拖动；双击复位'
   grip.setAttribute('aria-hidden', 'true')
   grip.innerHTML =
     '<svg viewBox="0 0 14 12" width="14" height="12" focusable="false"><g fill="currentColor"><circle cx="3.5" cy="3" r="1"/><circle cx="7" cy="3" r="1"/><circle cx="10.5" cy="3" r="1"/><circle cx="3.5" cy="9" r="1"/><circle cx="7" cy="9" r="1"/><circle cx="10.5" cy="9" r="1"/></g></svg>'
@@ -355,8 +354,13 @@ export function useDraggableUI() {
     const onDouble = (e: MouseEvent) => {
       const t = e.target as Element
       const layer = t.closest<HTMLElement>('[data-drag-layer]')
-      if (!layer || !keyReset(t)) return
+      if (!layer) return
       if (layer.classList.contains('is-fullscreen')) return
+      if (interactive(t)) return
+      const rect = layer.getBoundingClientRect()
+      const inWindowHeader =
+        e.clientY >= rect.top && e.clientY <= rect.top + Math.min(76, Math.max(44, rect.height * 0.28))
+      if (!keyReset(t) && !inWindowHeader) return
       const key = layer.dataset.dragKey
       if (!key) return
       stopSettle(layer)

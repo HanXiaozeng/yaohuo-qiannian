@@ -9032,3 +9032,23 @@ html[data-theme="light"] .gallery-layer.is-fullscreen .gallery-window {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
+
+/* 拖动握把保持功能但完全隐形：窗口任意非交互区域仍可拖动，双击窗口上部复位 */
+.drag-grip,
+.drag-grip:hover,
+.drag-grip:active,
+[data-drag-layer]:hover > .drag-grip,
+[data-drag-layer].is-dragging > .drag-grip {
+  opacity: 0 !important;
+  background: transparent !important;
+  border-color: transparent !important;
+  box-shadow: none !important;
+  color: transparent !important;
+}
+.drag-grip svg {
+  opacity: 0 !important;
+}
+
+.drag-grip {
+  pointer-events: none !important;
+}
