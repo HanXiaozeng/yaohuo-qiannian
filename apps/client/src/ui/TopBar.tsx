@@ -13,8 +13,8 @@ const steps: Array<{ id: StageId; label: string; seal: string }> = [
 
 export default function TopBar() {
   const stage = useGame((s) => s.stage)
-  const go = useGame((s) => s.go)
   const openCodex = useGame((s) => s.openCodex)
+  const openGallery = useGame((s) => s.openGallery)
   const nickname = useGame((s) => s.nickname)
   const alive = useGame((s) => s.final)
 
@@ -64,7 +64,7 @@ export default function TopBar() {
           <button className="ghost-btn" onClick={() => openCodex(true)}>
             图鉴
           </button>
-          <button className="ghost-btn" onClick={() => go('gallery')}>
+          <button className="ghost-btn" onClick={() => openGallery()}>
             展馆
           </button>
           <span className="player-chip" title="窑工名">

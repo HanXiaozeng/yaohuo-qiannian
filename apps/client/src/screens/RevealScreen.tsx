@@ -33,6 +33,7 @@ export default function RevealScreen() {
   const setFinal = useGame((s) => s.setFinal)
   const resetRun = useGame((s) => s.resetRun)
   const go = useGame((s) => s.go)
+  const openGallery = useGame((s) => s.openGallery)
   const sCount = useGame((s) => s.sCount)
 
   const [photo, setPhoto] = useState<string | null>(null)
@@ -43,6 +44,7 @@ export default function RevealScreen() {
   const [bottomView, setBottomView] = useState(false)
   const apiRef = useRef<RevealApi | null>(null)
   const captureRef = useRef<string | null>(null)
+  const cutoutRef = useRef<string | null>(null)
 
   const spec = formSpecs[formId]
   const glaze = glazeId ? glazes[glazeId] : glazes.qinghua
@@ -64,6 +66,8 @@ export default function RevealScreen() {
         captureRef.current = shot
         setPhoto(shot)
       }
+      const cutout = apiRef.current?.captureCutout()
+      if (cutout) cutoutRef.current = cutout
     }, 4200)
     return () => {
       window.clearTimeout(t1)
@@ -89,7 +93,8 @@ export default function RevealScreen() {
   const publish = async () => {
     if (publishing || published) return
     setPublishing(true)
-    const thumb = captureRef.current ?? apiRef.current?.capture('thumb') ?? ''
+    const cutout = cutoutRef.current || apiRef.current?.captureCutout() || ''
+    const thumb = cutout || captureRef.current || apiRef.current?.capture('thumb') || ''
     const work: WorkRecord = {
       id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now()),
       title,
@@ -257,7 +262,7 @@ export default function RevealScreen() {
       </div>
 
       <div className="reveal-actions">
-        <button className="ghost-btn" onClick={() => go('gallery')}>
+        <button className="ghost-btn" onClick={() => openGallery()}>
           展馆
         </button>
         <button className="ghost-btn" onClick={download}>
@@ -267,7 +272,7 @@ export default function RevealScreen() {
           再烧一窑
         </button>
         {published ? (
-          <button className="primary-btn" onClick={() => go('gallery')}>
+          <button className="primary-btn" onClick={() => openGallery()}>
             已入藏 · 去展馆 →
           </button>
         ) : (

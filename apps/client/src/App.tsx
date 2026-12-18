@@ -17,6 +17,7 @@ import DevLabels from './ui/DevLabels.tsx'
 export default function App() {
   const stage = useGame((s) => s.stage)
   const codexOpen = useGame((s) => s.codexOpen)
+  const galleryOpen = useGame((s) => s.galleryOpen)
   const devMode = useGame((s) => s.devMode)
   useDraggableUI()
 
@@ -62,10 +63,10 @@ export default function App() {
         {stage === 'decorate' && <DecorateScreen />}
         {stage === 'kiln' && <KilnScreen />}
         {stage === 'reveal' && <RevealScreen />}
-        {stage === 'gallery' && <GalleryScreen />}
       </main>
 
         {codexOpen && <Codex />}
+        {galleryOpen && <GalleryScreen />}
         <div className="vignette" aria-hidden />
         <div className="grain" aria-hidden />
       </div>

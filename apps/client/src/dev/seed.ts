@@ -161,6 +161,6 @@ export function applyDevSeed() {
       firing: firingFinal,
     })
   } else if (dev === 'gallery') {
-    useGame.setState({ ...base, stage: 'gallery' })
+    useGame.setState({ ...base, stage: 'title', galleryOpen: true, galleryFull: false })
   }
 }

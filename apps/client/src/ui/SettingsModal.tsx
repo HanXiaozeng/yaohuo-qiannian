@@ -75,9 +75,16 @@ export default function SettingsModal({ onClose, closing = false }: Props) {
 
   return (
     <Modal onClose={onClose} closing={closing} className="settings-modal">
-      <div className="modal-kicker">设置</div>
-      <h3 className="modal-title">外观与画质</h3>
-      <p className="mix-desc">{phone ? '主题与画质会立即应用；手机端使用底部面板操作。' : '主题与画质会立即应用；窗口位置只在本次会话保留，刷新或重启后会回到原位。'}</p>
+      <div className="settings-head">
+        <div>
+          <div className="modal-kicker">设置</div>
+          <h3 className="modal-title">外观与画质</h3>
+          <p className="mix-desc">{phone ? '主题与画质会立即应用；手机端使用底部面板操作。' : '主题与画质会立即应用；窗口位置只在本次会话保留，刷新或重启后会回到原位。'}</p>
+        </div>
+        <button className="close-btn settings-close" onClick={onClose} aria-label="关闭设置">
+          ✕
+        </button>
+      </div>
 
       <div className="settings-section-label">界面主题</div>
       <div className="theme-toggle" role="group" aria-label="界面主题">

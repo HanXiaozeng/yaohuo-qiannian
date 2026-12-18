@@ -6,6 +6,7 @@ import { createSession } from '../net/api.ts'
 
 export default function TitleScreen() {
   const st = useGame()
+  const openGallery = useGame((s) => s.openGallery)
   const [name, setName] = useState(st.nickname)
   const [starting, setStarting] = useState(false)
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -79,7 +80,7 @@ export default function TitleScreen() {
             瓷艺图鉴
           </button>
           <span className="dot">·</span>
-          <button className="link-btn" onClick={() => st.go('gallery')}>
+          <button className="link-btn" onClick={() => openGallery()}>
             窑口展馆
           </button>
           <span className="dot">·</span>

@@ -9,6 +9,8 @@ import type { DecorationResult, Defect, FiringResult, GlazeId, ShellPoint } from
 
 export interface RevealApi {
   capture: (kind?: 'photo' | 'thumb' | 'high') => string
+  /** 透明底瓷器抠图，供展馆作品卡与预览使用。 */
+  captureCutout: () => string
   view: (mode: 'front' | 'bottom') => void
 }
 
@@ -250,7 +252,7 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
       exposure: 0.95,
       zoomable: true,
     })
-    const { scene, camera } = stage
+    const { scene, camera, renderer } = stage
 
     // iPhone 竖屏下把镜头中心稍微压低，让器物上移，给底部的小分数条让位。
     const applyPhoneFraming = () => {
@@ -532,8 +534,122 @@ export default function RevealScene({ points, height, glazeId, firing, decoratio
       return url
     }
 
+    const captureCutout = () => {
+      const prevOpacity = mat.opacity
+      const prevFov = camera.fov
+      const prevZoom = camera.zoom
+      const prevAspect = camera.aspect
+      const prevPos = camera.position.clone()
+      const prevQuat = camera.quaternion.clone()
+      const prevBackground = scene.background
+      const prevFog = scene.fog
+      const prevFloor = floor.visible
+      const prevWall = wall.visible
+      const prevDust = dust.points.visible
+      const prevRot = pivot.rotation.clone()
+      const prevTarget = renderer.getRenderTarget()
+      const prevClear = renderer.getClearColor(new THREE.Color())
+      const prevClearAlpha = renderer.getClearAlpha()
+      const S = 900
+      let out = ''
+
+      try {
+        mat.opacity = 1
+        floor.visible = false
+        wall.visible = false
+        dust.points.visible = false
+        scene.background = null
+        scene.fog = null
+        pivot.rotation.set(0, 0, 0)
+        camera.position.copy(prevPos)
+        camera.fov = 34
+        camera.zoom = 1
+        camera.aspect = 1
+        camera.lookAt(0, 0.19, 0)
+        camera.updateProjectionMatrix()
+
+        const rt = new THREE.WebGLRenderTarget(S, S, {
+          format: THREE.RGBAFormat,
+          type: THREE.UnsignedByteType,
+          depthBuffer: true,
+          stencilBuffer: false,
+        })
+        renderer.setRenderTarget(rt)
+        renderer.setClearColor(0x000000, 0)
+        renderer.clear()
+        renderer.render(scene, camera)
+
+        const pixels = new Uint8Array(S * S * 4)
+        renderer.readRenderTargetPixels(rt, 0, 0, S, S, pixels)
+        let minX = S
+        let minY = S
+        let maxX = -1
+        let maxY = -1
+        for (let y = 0; y < S; y++) {
+          for (let x = 0; x < S; x++) {
+            if (pixels[(y * S + x) * 4 + 3] > 8) {
+              if (x < minX) minX = x
+              if (x > maxX) maxX = x
+              if (y < minY) minY = y
+              if (y > maxY) maxY = y
+            }
+          }
+        }
+
+        if (maxX >= minX && maxY >= minY) {
+          const source = document.createElement('canvas')
+          source.width = S
+          source.height = S
+          const sourceCtx = source.getContext('2d')!
+          const image = sourceCtx.createImageData(S, S)
+          for (let y = 0; y < S; y++) {
+            const src = (S - 1 - y) * S * 4
+            image.data.set(pixels.subarray(src, src + S * 4), y * S * 4)
+          }
+          sourceCtx.putImageData(image, 0, 0)
+
+          const bw = maxX - minX + 1
+          const bh = maxY - minY + 1
+          const target = 720
+          const pad = Math.round(target * 0.06)
+          const scale = Math.min((target - pad * 2) / bw, (target - pad * 2) / bh)
+          const dw = Math.max(1, Math.round(bw * scale))
+          const dh = Math.max(1, Math.round(bh * scale))
+          const outCanvas = document.createElement('canvas')
+          outCanvas.width = target
+          outCanvas.height = target
+          const outCtx = outCanvas.getContext('2d')!
+          outCtx.imageSmoothingEnabled = true
+          outCtx.imageSmoothingQuality = 'high'
+          // readRenderTargetPixels 是 bottom-up；翻转后的裁剪起点也要翻转 Y。
+          const cropTop = S - 1 - maxY
+          outCtx.drawImage(source, minX, cropTop, bw, bh, Math.round((target - dw) / 2), Math.round((target - dh) / 2), dw, dh)
+          out = outCanvas.toDataURL('image/webp', 0.92)
+        }
+        rt.dispose()
+      } finally {
+        renderer.setRenderTarget(prevTarget ?? null)
+        renderer.setClearColor(prevClear, prevClearAlpha)
+        floor.visible = prevFloor
+        wall.visible = prevWall
+        dust.points.visible = prevDust
+        scene.background = prevBackground
+        scene.fog = prevFog
+        mat.opacity = prevOpacity
+        pivot.rotation.copy(prevRot)
+        camera.position.copy(prevPos)
+        camera.fov = prevFov
+        camera.zoom = prevZoom
+        camera.aspect = prevAspect
+        camera.quaternion.copy(prevQuat)
+        camera.updateProjectionMatrix()
+      }
+      return out
+    }
+
     const api: RevealApi = {
       capture,
+      captureCutout,
       view: (mode) => {
         if (mode === 'bottom') {
           targetRotX = -1.35

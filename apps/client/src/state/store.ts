@@ -123,6 +123,8 @@ interface RunState {
   firing: FiringResult | null
   final: { score: number; grade: string; workId?: string } | null
   codexOpen: boolean
+  galleryOpen: boolean
+  galleryFull: boolean
   introSeen: Record<string, boolean>
   guidesSeen: Record<string, boolean>
   sCount: number
@@ -148,6 +150,9 @@ interface RunActions {
   setFiring: (f: FiringResult) => void
   setFinal: (f: { score: number; grade: string }) => void
   openCodex: (v: boolean) => void
+  openGallery: (full?: boolean) => void
+  closeGallery: () => void
+  setGalleryFull: (v: boolean) => void
   markIntro: (k: string) => void
   markGuide: (k: string) => void
   setQuality: (q: Quality) => void
@@ -174,6 +179,8 @@ const initialRun: RunState = {
   firing: null,
   final: null,
   codexOpen: false,
+  galleryOpen: false,
+  galleryFull: false,
   introSeen: initialProfile.seen,
   guidesSeen: initialGuides,
   sCount: initialProfile.sCount,
@@ -191,7 +198,7 @@ export const useGame = create<RunState & RunActions>((set, get) => {
   }
   return {
     ...initialRun,
-    go: (stage) => set({ stage }),
+    go: (stage) => set({ stage, codexOpen: false, galleryOpen: false, galleryFull: false }),
     setNickname: (nickname) => {
       localStorage.setItem('yaohuo.nickname', nickname)
       const p = readProfile(nickname)
@@ -224,7 +231,15 @@ export const useGame = create<RunState & RunActions>((set, get) => {
       }
       set({ final, sCount })
     },
-    openCodex: (codexOpen) => set({ codexOpen }),
+    openCodex: (codexOpen) =>
+      set((s) => ({
+        codexOpen,
+        galleryOpen: codexOpen ? false : s.galleryOpen,
+        galleryFull: codexOpen ? false : s.galleryFull,
+      })),
+    openGallery: (full = false) => set({ galleryOpen: true, galleryFull: full, codexOpen: false }),
+    closeGallery: () => set({ galleryOpen: false, galleryFull: false }),
+    setGalleryFull: (galleryFull) => set({ galleryFull }),
     markIntro: (k) => {
       set((s) => ({ introSeen: { ...s.introSeen, [k]: true } }))
       persist()
